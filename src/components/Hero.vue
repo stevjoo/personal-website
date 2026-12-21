@@ -4,6 +4,7 @@ import {
   IconFileText,
   IconBrandLinkedin,
   IconBrandGithub,
+  IconBrandWhatsapp,
 } from "@tabler/icons-vue";
 import { profile } from "../data/profile.js";
 
@@ -55,14 +56,14 @@ const gitHub = profile.links.find((l) => l.label === "GitHub");
             </button>
 
             <a
-              v-if="cv"
-              :href="cv.href"
+              v-if="profile"
+              :href="profile.links.find((l) => l.label === 'WhatsApp').href"
               target="_blank"
               rel="noopener noreferrer"
               class="action-btn"
             >
-              <IconFileText class="w-4 h-4 text-accent" stroke="1.75" />
-              <span>Download CV</span>
+              <IconBrandWhatsapp class="w-4 h-4 text-ink-2" stroke="1.75" />
+              <span>Whatsapp</span>
             </a>
 
             <a
