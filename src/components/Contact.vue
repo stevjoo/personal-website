@@ -1,138 +1,126 @@
 <script setup>
-import { IconMail, IconBrandWhatsapp, IconArrowUpRight, IconArrowUp, IconBrandLinkedin, IconBrandGithub, IconBrandInstagram } from "@tabler/icons-vue";
+import {
+  IconMail,
+  IconBrandWhatsapp,
+  IconBrandLinkedin,
+  IconBrandGithub,
+  IconBrandInstagram,
+  IconFileText,
+  IconArrowUpRight,
+  IconArrowUp,
+} from "@tabler/icons-vue";
 import { profile } from "../data/profile.js";
+
+const emit = defineEmits(["navigate"]);
 
 const linkedIn = profile.links.find((l) => l.label === "LinkedIn");
 const gitHub = profile.links.find((l) => l.label === "GitHub");
 const instagram = profile.links.find((l) => l.label === "Instagram");
 const whatsApp = profile.links.find((l) => l.label === "WhatsApp");
+const cv = profile.links.find((l) => l.label === "CV");
 
-function scrollToTop() {
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
+const socialRows = [
+  linkedIn && { ...linkedIn, icon: IconBrandLinkedin },
+  gitHub && { ...gitHub, icon: IconBrandGithub },
+  instagram && { ...instagram, icon: IconBrandInstagram },
+  whatsApp && { ...whatsApp, icon: IconBrandWhatsapp },
+  cv && { label: "CV", href: cv.href, display: "CV.pdf", icon: IconFileText },
+].filter(Boolean);
 </script>
 
 <template>
-  <section id="contact" class="py-24 md:py-32">
-    <div class="max-w-[1320px] mx-auto px-6 md:px-10">
-      <p class="section-num">Index · 06 | Contact</p>
+  <section
+    id="contact"
+    aria-labelledby="contact-heading"
+    class="relative flex min-h-[100dvh] lg:h-[100dvh] flex-col justify-between pt-16 lg:pb-10 bg-surface"
+  >
+    <div class="mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-between px-5 sm:px-8 lg:px-12 py-12 lg:py-8">
+      <!-- Top chapter eyebrow -->
+      <div class="flex items-center justify-between border-b border-rule pb-4">
+        <p class="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-2 flex items-center gap-2.5">
+          <span class="text-accent tnum">06</span>
+          <span>Contact</span>
+        </p>
+        <span class="font-mono text-[11px] text-ink-3 uppercase tracking-[0.06em]">
+          {{ profile.location }}
+        </span>
+      </div>
 
-      <h2 class="mt-8 font-display display-1 leading-[0.85]">
-        Let's <span class="accent">build</span><br />something secure.
-      </h2>
-
-      <div class="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-        <!-- Left column -->
+      <!-- Monumental closing statement (matching reference's rhythmic 3-line display) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-end my-auto py-8">
         <div class="lg:col-span-7">
-          <p class="ink-muted text-lg max-w-xl">
-            Available for internship roles, freelance fullstack work, and CTF / cybersecurity collaborations. Reach me directly, I usually reply within a day.
+          <h2
+            id="contact-heading"
+            class="font-wide text-[clamp(2.25rem,0.95rem+4.6vw,5.4rem)] font-extrabold leading-[0.94] tracking-[-0.038em] text-ink"
+          >
+            <span class="block">Secure the network.</span>
+            <span class="block">Defend the host.</span>
+            <span class="block text-accent">Ship the system.</span>
+          </h2>
+
+          <p class="mt-7 max-w-[46ch] text-[16px] leading-[1.65] text-ink-2">
+            Open for projects, freelance fullstack work, and cybersecurity collaborations. Reach out directly — I usually respond within a day.
           </p>
 
-          <div class="mt-8 flex flex-wrap gap-3">
-            <a :href="`mailto:${profile.email}`" class="btn btn-primary">
-              <IconMail class="w-4 h-4" /> {{ profile.email }}
+          <div class="mt-7 flex flex-wrap items-center gap-3">
+            <a :href="`mailto:${profile.email}`" class="action-btn action-btn-primary">
+              <IconMail class="w-4 h-4" stroke="2" />
+              <span>{{ profile.email }}</span>
+            </a>
+
+            <a
+              v-if="whatsApp"
+              :href="whatsApp.href"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="action-btn"
+            >
+              <IconBrandWhatsapp class="w-4 h-4 text-accent" stroke="1.75" />
+              <span>WhatsApp</span>
             </a>
           </div>
         </div>
 
-        <!-- Right column: Social Cards -->
+        <!-- Right column: Clean hairline social directory -->
         <div class="lg:col-span-5">
-          <div class="card p-6">
-            <p class="font-mono-ish ink-dim">Find me on</p>
-
-            <div class="mt-4 divide-y divide-[var(--line)]">
-              <!-- LinkedIn -->
+          <p class="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-3 mb-3">
+            Elsewhere
+          </p>
+          <ul class="divide-y divide-rule border-t border-b border-rule">
+            <li v-for="row in socialRows" :key="row.label">
               <a
-                v-if="linkedIn"
-                :href="linkedIn.href"
+                :href="row.href"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="flex items-center justify-between py-3 navlink hover:text-white"
+                class="group flex items-center justify-between gap-4 py-3.5 text-[14.5px] transition-colors hover:text-accent"
               >
-                <span class="flex items-center gap-3">
-                  <IconBrandLinkedin class="w-4 h-4 accent" />
-                  LinkedIn
+                <span class="flex items-center gap-3 text-ink group-hover:text-accent transition-colors font-medium">
+                  <component :is="row.icon" class="w-4 h-4 text-ink-3 group-hover:text-accent transition-colors" stroke="1.75" />
+                  <span class="link-draw">{{ row.label }}</span>
                 </span>
-                <span class="ink-muted text-sm flex items-center gap-1">
-                  {{ linkedIn.display }} <IconArrowUpRight class="w-3.5 h-3.5 inline" />
+                <span class="font-mono text-[11.5px] text-ink-3 group-hover:text-ink transition-colors flex items-center gap-1">
+                  <span class="hidden sm:inline">{{ row.display }}</span>
+                  <IconArrowUpRight class="w-3.5 h-3.5" stroke="1.75" />
                 </span>
               </a>
-
-              <!-- GitHub -->
-              <a
-                v-if="gitHub"
-                :href="gitHub.href"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="flex items-center justify-between py-3 navlink hover:text-white"
-              >
-                <span class="flex items-center gap-3">
-                  <IconBrandGithub class="w-4 h-4 accent" />
-                  GitHub
-                </span>
-                <span class="ink-muted text-sm flex items-center gap-1">
-                  {{ gitHub.display }} <IconArrowUpRight class="w-3.5 h-3.5 inline" />
-                </span>
-              </a>
-
-              <!-- Instagram -->
-              <a
-                v-if="instagram"
-                :href="instagram.href"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="flex items-center justify-between py-3 navlink hover:text-white"
-              >
-                <span class="flex items-center gap-3">
-                  <IconBrandInstagram class="w-4 h-4 accent" />
-                  Instagram
-                </span>
-                <span class="ink-muted text-sm flex items-center gap-1">
-                  {{ instagram.display }} <IconArrowUpRight class="w-3.5 h-3.5 inline" />
-                </span>
-              </a>
-
-              <!-- WhatsApp -->
-              <a
-                v-if="whatsApp"
-                :href="whatsApp.href"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="flex items-center justify-between py-3 navlink hover:text-white"
-              >
-                <span class="flex items-center gap-3">
-                  <IconBrandWhatsapp class="w-4 h-4 accent" />
-                  WhatsApp
-                </span>
-                <span class="ink-muted text-sm flex items-center gap-1">
-                  {{ whatsApp.display }} <IconArrowUpRight class="w-3.5 h-3.5 inline" />
-                </span>
-              </a>
-            </div>
-          </div>
+            </li>
+          </ul>
         </div>
       </div>
 
-      <!-- Big stencil signature -->
-      <div class="mt-24 select-none" aria-hidden="true">
-        <div class="stencil leading-[0.85]" style="font-size: clamp(80px, 18vw, 280px);">
-          <span class="fill">STEVJO</span><span class="yel">.</span>
-        </div>
-      </div>
-
-      <!-- Footer meta -->
-      <div class="mt-12 hairline"></div>
-      <div class="mt-6 flex flex-wrap items-center justify-between gap-4 font-mono-ish ink-dim">
-        <span>© 2026 Steven Jonathan. All rights reserved.</span>
+      <!-- Minimal grounded footer -->
+      <footer class="border-t border-rule pt-5 flex flex-wrap items-center justify-between gap-4 font-mono text-[11px] text-ink-3 uppercase tracking-[0.05em]">
+        <span>© 2026 {{ profile.name }}</span>
+        <span class="hidden sm:inline">Stevjo · Network &amp; Security</span>
         <button
           type="button"
-          class="navlink flex items-center gap-2 hover:text-white cursor-pointer bg-transparent border-none text-inherit font-inherit"
-          @click="scrollToTop"
+          @click="emit('navigate', 'top')"
+          class="inline-flex items-center gap-1.5 text-ink-2 hover:text-accent transition-colors cursor-pointer"
         >
-          <IconArrowUp class="w-3.5 h-3.5" /> Back to top
+          <IconArrowUp class="w-3.5 h-3.5" stroke="1.75" />
+          <span>Back to cover</span>
         </button>
-      </div>
+      </footer>
     </div>
   </section>
 </template>
-

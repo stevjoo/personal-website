@@ -1,161 +1,81 @@
 <script setup>
-import { ref } from "vue";
-import { IconServerCog, IconShieldCheck, IconCode, IconFlag } from "@tabler/icons-vue";
+import { IconServerCog, IconShieldCheck, IconCode } from "@tabler/icons-vue";
 import { profile } from "../data/profile.js";
 
-const activeTab = ref(profile.technicalSkills[0].id);
-
-const tabIcons = {
+const iconMap = {
   ServerCog: IconServerCog,
   ShieldCheck: IconShieldCheck,
   Code2: IconCode,
 };
 
-function getTabIcon(name) {
-  return tabIcons[name] || IconServerCog;
+function getIcon(name) {
+  return iconMap[name] || IconServerCog;
 }
 </script>
 
 <template>
-  <section id="skills" class="py-20 md:py-28" style="background: var(--bg-deep);">
-    <div class="max-w-[1320px] mx-auto px-6 md:px-10">
-      <div class="flex items-end justify-between flex-wrap gap-6">
+  <section
+    id="skills"
+    aria-labelledby="toolkit-heading"
+    class="relative flex min-h-[100dvh] lg:h-[100dvh] flex-col justify-center pt-16 lg:pb-10 bg-surface"
+  >
+    <div class="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12 py-12 lg:py-0">
+      <!-- Header -->
+      <div class="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5 mb-12 lg:mb-14">
         <div>
-          <p class="section-num">Index · 05 | Skills</p>
-          <h2 class="mt-6 font-display display-2">
-            Stack &amp; toolkit<span class="accent">.</span>
+          <p class="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-2 flex items-center gap-2.5">
+            <span class="text-accent tnum">05</span>
+            <span>Toolkit</span>
+          </p>
+          <h2
+            id="toolkit-heading"
+            class="mt-3 font-wide text-[clamp(2rem,1.2rem+2.5vw,3.75rem)] font-extrabold leading-[0.95] tracking-[-0.035em] text-ink"
+          >
+            Tools of the trade<span class="text-accent">.</span>
           </h2>
         </div>
-        <p class="ink-muted max-w-sm text-sm">
-          From kernel-adjacent to UI layer to what I use day-to-day.
+        <p class="max-w-sm text-[14.5px] text-ink-2 leading-relaxed">
+          From Linux kernel-adjacent tooling and routing tables to the browser layer.
         </p>
       </div>
 
-      <div class="hairline my-10"></div>
-
-      <!-- Stack interactive panel -->
-      <div class="stack-shell" id="stack">
-        <!-- Tabs -->
-        <div class="stack-tabs" role="tablist">
-          <button
-            v-for="cat in profile.technicalSkills"
-            :key="cat.id"
-            type="button"
-            class="stack-tab"
-            :class="{ 'is-active': activeTab === cat.id }"
-            role="tab"
-            :aria-selected="activeTab === cat.id"
-            @click="activeTab = cat.id"
-          >
-            <span class="stack-tab-ic">
-              <component :is="getTabIcon(cat.icon)" class="w-5 h-5" />
+      <!-- 3-column Swiss definition-list layout -->
+      <dl class="grid grid-cols-1 md:grid-cols-3 gap-y-12 md:gap-x-12">
+        <div
+          v-for="cat in profile.technicalSkills"
+          :key="cat.id"
+          class="relative border-l border-rule pl-6"
+        >
+          <dt class="flex items-center justify-between gap-3 pb-4 border-b border-rule">
+            <span class="flex items-center gap-2.5">
+              <component :is="getIcon(cat.icon)" class="w-4 h-4 text-accent" stroke="1.75" />
+              <span class="text-[17px] font-semibold tracking-[-0.015em] text-ink">
+                {{ cat.title }}
+              </span>
             </span>
-            <span>
-              <span class="stack-tab-title block">{{ cat.title }}</span>
-              <span class="stack-tab-sub block">{{ cat.sub }}</span>
+            <span class="font-mono text-[11px] text-ink-3 tnum">
+              {{ cat.count }}
             </span>
-            <span class="stack-tab-count">{{ cat.count }}</span>
-          </button>
-        </div>
+          </dt>
 
-        <!-- Panel -->
-        <div class="stack-panel">
-          <template v-for="(cat, cIdx) in profile.technicalSkills" :key="cat.id">
-            <div
-              class="stack-panel-view"
-              :class="{ 'is-active': activeTab === cat.id }"
-              role="tabpanel"
-            >
-              <div class="stack-header">
-                <div>
-                  <p class="font-mono-ish ink-dim">Category 0{{ cIdx + 1 }} / 03</p>
-                  <h3 class="mt-1">{{ cat.title }}</h3>
-                </div>
-                <div class="stack-meta">
-                  <span class="dot"></span>
-                  <span>{{ cat.meta }}</span>
-                </div>
-              </div>
-
-              <div class="stack-groups">
-                <div
-                  v-for="(grp, gIdx) in cat.groups"
-                  :key="gIdx"
-                  class="stack-group"
-                  :style="grp.fullWidth ? 'grid-column: 1 / -1;' : ''"
+          <dd class="mt-6 space-y-6">
+            <div v-for="grp in cat.groups" :key="grp.label">
+              <p class="font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-3 mb-2.5">
+                {{ grp.label }}
+              </p>
+              <ul class="flex flex-wrap gap-x-5 gap-y-2 text-[16px] leading-relaxed text-ink">
+                <li
+                  v-for="item in grp.items"
+                  :key="item"
+                  class="hover:text-accent transition-colors"
                 >
-                  <div class="stack-group-head">
-                    <span class="stack-group-label">{{ grp.label }}</span>
-                    <span class="stack-group-bar"></span>
-                    <span class="stack-group-num">{{ grp.num }}</span>
-                  </div>
-                  <div class="stack-group-items">
-                    <span
-                      v-for="item in grp.items"
-                      :key="item"
-                      class="stack-chip"
-                    >
-                      <span class="glyph"></span>
-                      {{ item }}
-                    </span>
-                  </div>
-                </div>
-              </div>
+                  {{ item }}
+                </li>
+              </ul>
             </div>
-          </template>
+          </dd>
         </div>
-      </div>
-
-      <!-- Languages, Education & Competitions strip -->
-      <div class="hairline my-12"></div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-10">
-        <!-- Education -->
-        <div class="lg:col-span-1">
-          <p class="font-mono-ish ink-dim mb-3">Education</p>
-          <div v-for="edu in profile.education" :key="edu.school">
-            <h4 class="font-display text-xl">{{ edu.school }}</h4>
-            <p class="ink-muted mt-1">{{ edu.degree }}</p>
-            <p class="ink-muted text-sm mt-1">
-              {{ edu.period }} · <span class="accent">GPA {{ edu.gpa }}</span>
-            </p>
-          </div>
-        </div>
-
-        <!-- Spoken Languages -->
-        <div class="lg:col-span-1">
-          <p class="font-mono-ish ink-dim mb-3">Spoken Languages</p>
-          <ul class="space-y-3">
-            <li
-              v-for="lang in profile.spokenLanguages"
-              :key="lang.name"
-              class="flex items-center justify-between"
-            >
-              <span>{{ lang.name }}</span>
-              <span class="ink-muted text-sm">{{ lang.level }}</span>
-            </li>
-          </ul>
-        </div>
-
-        <!-- Competitions -->
-        <div class="lg:col-span-1">
-          <p class="font-mono-ish ink-dim mb-3">Competitions</p>
-          <ul class="space-y-3">
-            <li
-              v-for="comp in profile.competitions"
-              :key="comp.name"
-              class="flex items-start gap-3"
-            >
-              <IconFlag class="w-4 h-4 mt-1 accent shrink-0" />
-              <div>
-                <div>{{ comp.name }}</div>
-                <div class="ink-muted text-xs">{{ comp.role }}</div>
-              </div>
-            </li>
-          </ul>
-        </div>
-      </div>
+      </dl>
     </div>
   </section>
 </template>
-

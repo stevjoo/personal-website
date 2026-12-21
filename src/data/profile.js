@@ -40,8 +40,8 @@ export const profile = {
   keyFacts: [
     {
       label: "Currently",
-      title: "Network Engineer Intern",
-      sub: "@ RJGF Indonesia",
+      title: "Network Security Engineer",
+      sub: "@ SiSTECH Kharisma",
     },
     {
       label: "Studying",
@@ -77,7 +77,7 @@ export const profile = {
     metrics: [
       { value: "3+", label: "Years studying CS" },
       { value: "7+", label: "Org & event roles" },
-      { value: "6+", label: "Shipped projects" },
+      { value: "7+", label: "Shipped projects" },
     ],
   },
 
@@ -95,38 +95,18 @@ export const profile = {
     { name: "English", level: "Professional" },
   ],
 
-  competitions: [
-    {
-      name: "Arkavidia 9.0 — CTF",
-      role: "Participant",
-    },
-    {
-      name: "Google CTF 2024",
-      role: "Participant",
-    },
-    {
-      name: "Gemastik 15 — CTF",
-      role: "Participant",
-    },
-    {
-      name: "LYKNCTF 2026 — CTF",
-      role: "Participant",
-    },
-  ],
-
   work: [
     {
-      role: "Network Engineer Intern",
-      company: "PT. RJGF International Indonesia",
-      period: "Feb 2026 — Present",
+      role: "Network Security Engineer",
+      company: "SiSTECH Kharisma",
+      period: "Nov 2026 — Present",
       isCurrent: true,
-      category: "Current — Internship",
+      category: "Current — Full-time",
       bullets: [
-        "Assist in presenting IT products and network solutions to customers.",
-        "Support quotation preparation and recommend suitable products based on customer requirements.",
-        "Help troubleshoot basic to intermediate network issues (on-site and remote), including deployment, configuration, and testing under supervision.",
-        "Assist in designing simple network topologies and preparing documentation (topology, BoQ, proposals).",
-        "Follow up with customers and partners for project updates and technical requirement clarifications, and support sales/solution engineers with presentations, reports, and training materials.",
+        "Handle Hillstone Networks and Aruba product lines across enterprise network security deployments.",
+        "Perform device configuration, solution sizing, and hands-on Proof of Concept (PoC) testing.",
+        "Provide technical consulting and solution alignment with both Users and Partners.",
+        "Deliver technical presentations, demos, and product briefings to Users and Partners.",
       ],
     },
     {
@@ -142,6 +122,20 @@ export const profile = {
         "Author and maintain comprehensive technical documentation, including project proposals, technical specifications, and user guides.",
       ],
     },
+    {
+      role: "Network Engineer Intern",
+      company: "PT. RJGF International Indonesia",
+      period: "Feb 2026 — Nov 2026",
+      isCurrent: false,
+      category: "Internship",
+      bullets: [
+        "Assist in presenting IT products and network solutions to customers.",
+        "Support quotation preparation and recommend suitable products based on customer requirements.",
+        "Help troubleshoot basic to intermediate network issues (on-site and remote), including deployment, configuration, and testing under supervision.",
+        "Assist in designing simple network topologies and preparing documentation (topology, BoQ, proposals).",
+        "Follow up with customers and partners for project updates and technical requirement clarifications, and support sales/solution engineers with presentations, reports, and training materials.",
+      ],
+    },
   ],
 
   experience: [
@@ -149,7 +143,7 @@ export const profile = {
       role: "Head of Technical / Blue Team",
       org: "UMN Cybersecurity Communities",
       period: "Mar 2025 — Apr 2026",
-      isCurrent: true,
+      isCurrent: false,
       bullets: [
         "Designed and implemented the network topology for the community's cybersecurity lab, simulating real-world attack and defense environments.",
         "Configured secure wireless connections and stable network segmentation for attacker and defender nodes.",
@@ -224,10 +218,28 @@ export const profile = {
     },
   ],
 
+  // Sorted newest -> oldest based on GitHub repository created_at dates
   projects: [
     {
       num: "01",
+      name: "MAC Overhead Benchmark",
+      date: "Apr 2026",
+      glyph: "Systems · Linux",
+      icon: "ServerCog",
+      tags: ["C", "Python", "Bash", "LSM", "AppArmor", "SELinux"],
+      linkLabel: "github.com/stevjoo/mac-overhead-benchmark",
+      link: "https://github.com/stevjoo/mac-overhead-benchmark",
+      bullets: [
+        "Developed a C microbenchmark framework to measure Linux MAC latency overhead at the syscall level with nanosecond precision.",
+        "Engineered a reboot-aware automation pipeline via GRUB manipulation to isolate performance variables across identical environments.",
+        "Implemented high-precision telemetry using CLOCK_MONOTONIC_RAW and IQR outlier filtering to eliminate hypervisor virtualization noise.",
+        "Built a Python pipeline for multi-phase metrics ingestion, per-iteration outcome validation, and statistical latency analysis.",
+      ],
+    },
+    {
+      num: "02",
       name: "LOLBin Watcher",
+      date: "Dec 2025",
       glyph: "Security · Rust",
       icon: "ShieldAlert",
       tags: ["Rust", "Windows API", "sysinfo"],
@@ -241,8 +253,25 @@ export const profile = {
       ],
     },
     {
-      num: "02",
+      num: "03",
+      name: "GluCare Mobile App",
+      date: "Sep 2025",
+      glyph: "Mobile · Kotlin",
+      icon: "Activity",
+      tags: ["Kotlin", "Firebase", "TFLite"],
+      linkLabel: "github.com/stevjoo/glucare",
+      link: "https://github.com/stevjoo/glucare",
+      bullets: [
+        "Android healthcare assistance app built in Kotlin.",
+        "Google Login + Firebase services for auth and storage.",
+        "Integrated TFLite model to detect & classify wounds.",
+        "Designed end-to-end flow: app ↔ ML inference ↔ backend.",
+      ],
+    },
+    {
+      num: "04",
       name: "BYTE 2025 Website",
+      date: "Jun 2025",
       glyph: "Web · Laravel",
       icon: "Globe",
       tags: ["Laravel", "Inertia", "Vue"],
@@ -257,13 +286,12 @@ export const profile = {
       ],
     },
     {
-      num: "03",
+      num: "05",
       name: "UMN Festival 2025",
+      date: "Mar 2025",
       glyph: "Web · React",
       icon: "Sparkles",
       tags: ["Laravel", "Inertia", "React"],
-      linkLabel: "umnfestival.com",
-      link: "https://umnfestival.com",
       bullets: [
         "Contributed to the official website as part of the web team.",
         "Built interactive UIs using React + Inertia.js for seamless navigation.",
@@ -271,23 +299,9 @@ export const profile = {
       ],
     },
     {
-      num: "04",
-      name: "GluCare Mobile App",
-      glyph: "Mobile · Kotlin",
-      icon: "Activity",
-      tags: ["Kotlin", "Firebase", "TFLite"],
-      linkLabel: "github.com/stevjoo/glucare",
-      link: "https://github.com/stevjoo/glucare",
-      bullets: [
-        "Android healthcare assistance app built in Kotlin.",
-        "Google Login + Firebase services for auth and storage.",
-        "Integrated TFLite model to detect & classify wounds.",
-        "Designed end-to-end flow: app ↔ ML inference ↔ backend.",
-      ],
-    },
-    {
-      num: "05",
+      num: "06",
       name: "Arusta Website",
+      date: "Nov 2024",
       glyph: "Web · UMKM",
       icon: "Camera",
       tags: ["Laravel", "TailwindCSS"],
@@ -300,8 +314,9 @@ export const profile = {
       ],
     },
     {
-      num: "06",
+      num: "07",
       name: "Infinite 2024 Website",
+      date: "Aug 2024",
       glyph: "Web · Event",
       icon: "Orbit",
       tags: ["Laravel", "Inertia", "React", "Bun"],
@@ -311,21 +326,6 @@ export const profile = {
         "Modern responsive event site with Laravel + Inertia + React.",
         "Component-based architecture for maintainability.",
         "Bun for faster dev and dependency management.",
-      ],
-    },
-    {
-      num: "07",
-      name: "MAC Overhead Benchmark",
-      glyph: "Systems · Linux",
-      icon: "ServerCog",
-      tags: ["C", "Python", "Bash", "LSM", "AppArmor", "SELinux"],
-      linkLabel: "github.com/stevjoo/mac-overhead-benchmark",
-      link: "https://github.com/stevjoo/mac-overhead-benchmark",
-      bullets: [
-        "Developed a C microbenchmark framework to measure Linux MAC latency overhead at the syscall level with nanosecond precision.",
-        "Engineered a reboot-aware automation pipeline via GRUB manipulation to isolate performance variables across identical environments.",
-        "Implemented high-precision telemetry using CLOCK_MONOTONIC_RAW and IQR outlier filtering to eliminate hypervisor virtualization noise.",
-        "Built a Python pipeline for multi-phase metrics ingestion, per-iteration outcome validation, and statistical latency analysis.",
       ],
     },
   ],
@@ -387,14 +387,14 @@ export const profile = {
       id: "software",
       title: "Software Engineering",
       sub: "Web · APIs · Data",
-      meta: "Fullstack · Laravel · React",
-      count: "08",
+      meta: "Fullstack · Laravel · React · Astro",
+      count: "09",
       icon: "Code2",
       groups: [
         {
           label: "Frontend",
-          num: "03",
-          items: ["Vue", "React", "TailwindCSS"],
+          num: "04",
+          items: ["Vue", "React", "Astro", "TailwindCSS"],
         },
         {
           label: "Backend",
