@@ -1,85 +1,56 @@
 <script setup>
-import { onMounted, onBeforeUnmount, ref, watch } from "vue";
+import { ref, onMounted, onBeforeUnmount, watch } from "vue";
+import { IconSun, IconMoon, IconArrowUpRight } from "@tabler/icons-vue";
+import { profile } from "../data/profile.js";
 
-const items = [
+defineProps({
+  activeChapter: {
+    type: String,
+    default: "top",
+  },
+});
+
+const emit = defineEmits(["navigate"]);
+
+const navItems = [
   { id: "about", label: "About" },
-  { id: "education", label: "Education" },
-  { id: "skills", label: "Skills" },
-  { id: "work", label: "Work Experience" },
-  { id: "experience", label: "Organizational Experience" },
+  { id: "work", label: "Experience" },
   { id: "projects", label: "Projects" },
-  { id: "competitions", label: "Competitions" },
+  { id: "skills", label: "Toolkit" },
+  { id: "contact", label: "Contact" },
 ];
 
-const activeId = ref(items[0].id);
-const isClickScrolling = ref(false);
+const cvLink = profile.links.find((l) => l.label === "CV");
+
+const isDark = ref(true);
 const menuOpen = ref(false);
-const backdropVisible = ref(false);
-const drawerVisible = ref(false);
+const hasScrolled = ref(false);
 
-function getHeaderOffset() {
-  const header = document.querySelector("header");
-  return (header?.offsetHeight ?? 0) + 16;
-}
-
-function goTo(id) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  closeMenu();
-  isClickScrolling.value = true;
-  activeId.value = id;
-  const y = el.getBoundingClientRect().top + window.scrollY - getHeaderOffset();
-  window.scrollTo({ top: y, behavior: "smooth" });
-  window.setTimeout(() => { isClickScrolling.value = false; }, 600);
-}
-
-function openMenu() {
-  menuOpen.value = true;
-  backdropVisible.value = true;
-  window.setTimeout(() => { drawerVisible.value = true; }, 80);
-}
-
-function closeMenu() {
-  drawerVisible.value = false;
-  window.setTimeout(() => {
-    backdropVisible.value = false;
-    menuOpen.value = false;
-  }, 280);
-}
-
-function toggleMenu() {
-  menuOpen.value ? closeMenu() : openMenu();
-}
-
-let rafId = null;
-let lastActive = items[0].id;
-
-function updateActive() {
-  rafId = null;
-  if (isClickScrolling.value) return;
-
-  const offset = getHeaderOffset();
-  const scrollPos = window.scrollY + offset + 1;
-  let current = items[0].id;
-
-  for (const it of items) {
-    const el = document.getElementById(it.id);
-    if (el && el.offsetTop <= scrollPos) current = it.id;
+function syncTheme() {
+  const root = document.documentElement;
+  if (isDark.value) {
+    root.classList.add("dark");
+    root.style.colorScheme = "dark";
+    try { localStorage.setItem("theme", "dark"); } catch {}
+  } else {
+    root.classList.remove("dark");
+    root.style.colorScheme = "light";
+    try { localStorage.setItem("theme", "light"); } catch {}
   }
+}
 
-  const bottomReached =
-    window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
-  if (bottomReached) current = items[items.length - 1].id;
+function toggleTheme() {
+  isDark.value = !isDark.value;
+  syncTheme();
+}
 
-  if (current !== lastActive) {
-    lastActive = current;
-    activeId.value = current;
-  }
+function handleNav(id) {
+  menuOpen.value = false;
+  emit("navigate", id);
 }
 
 function onScroll() {
-  if (rafId) return;
-  rafId = requestAnimationFrame(updateActive);
+  hasScrolled.value = window.scrollY > 18;
 }
 
 watch(menuOpen, (val) => {
@@ -87,153 +58,173 @@ watch(menuOpen, (val) => {
 });
 
 onMounted(() => {
-  updateActive();
+  isDark.value = document.documentElement.classList.contains("dark");
+  onScroll();
   window.addEventListener("scroll", onScroll, { passive: true });
-  window.addEventListener("resize", updateActive);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener("scroll", onScroll);
-  window.removeEventListener("resize", updateActive);
   document.body.style.overflow = "";
-  if (rafId) cancelAnimationFrame(rafId);
 });
 </script>
 
 <template>
-  <header class="navbar-header sticky top-0 z-50 border-b border-gray-700/60 bg-gray-800/70 backdrop-blur-xl">
-    <div class="mx-auto flex max-w-6xl items-center px-4 py-3">
-
-      <!-- Hamburger (mobile only) -->
+  <header
+    class="fixed inset-x-0 top-0 z-50 transition-colors duration-300"
+    :class="hasScrolled ? 'bg-surface/92 backdrop-blur-md border-b border-rule' : 'bg-transparent border-b border-transparent'"
+  >
+    <nav
+      aria-label="Main"
+      class="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between px-5 sm:px-8 lg:px-12"
+    >
+      <!-- Brand (left, matching reference) -->
       <button
-        class="lg:hidden flex flex-col justify-center gap-[5px] p-2 rounded-xl transition active:scale-[0.98]"
-        @click="toggleMenu"
-        aria-label="Toggle menu"
+        type="button"
+        @click="handleNav('top')"
+        class="font-wide inline-flex min-h-11 items-center gap-0.5 text-[16px] sm:text-[17px] font-extrabold tracking-[-0.025em] text-ink cursor-pointer select-none"
+        aria-label="Steven Jonathan — Back to cover"
       >
-        <span
-          class="block h-0.5 w-5 rounded-full bg-white transition-all duration-300 ease-out"
-          :class="menuOpen ? 'translate-y-[7px] rotate-45' : ''"
-        ></span>
-        <span
-          class="block h-0.5 w-5 rounded-full bg-white transition-all duration-300 ease-out"
-          :class="menuOpen ? 'opacity-0 scale-x-0' : ''"
-        ></span>
-        <span
-          class="block h-0.5 w-5 rounded-full bg-white transition-all duration-300 ease-out"
-          :class="menuOpen ? '-translate-y-[7px] -rotate-45' : ''"
-        ></span>
+        <span>Steven Jonathan</span>
+        <span class="text-accent">.</span>
       </button>
 
-      <!-- Desktop nav -->
-      <nav class="hidden items-center lg:flex">
-        <button
-          v-for="it in items"
-          :key="it.id"
-          @click="goTo(it.id)"
-          class="desktop-nav-btn relative px-3.5 py-2 text-sm transition-colors duration-200 active:scale-[0.97]"
-          :class="activeId === it.id ? 'text-white' : 'text-white/50 hover:text-white/90'"
+      <!-- Desktop links (right, ultra-clean like reference) -->
+      <div class="hidden md:flex items-center gap-6">
+        <ul class="flex items-center gap-6 text-[13.5px] font-medium">
+          <li v-for="item in navItems" :key="item.id">
+            <button
+              type="button"
+              @click="handleNav(item.id)"
+              class="inline-flex min-h-11 items-center transition-colors cursor-pointer"
+              :class="activeChapter === item.id || (item.id === 'work' && activeChapter === 'orgs')
+                ? 'text-ink'
+                : 'text-ink-2 hover:text-ink'"
+            >
+              <span
+                class="link-draw"
+                :class="activeChapter === item.id || (item.id === 'work' && activeChapter === 'orgs')
+                  ? 'is-active link-draw-accent'
+                  : ''"
+              >
+                {{ item.label }}
+              </span>
+            </button>
+          </li>
+        </ul>
+
+        <span aria-hidden="true" class="h-4 w-px bg-rule"></span>
+
+        <a
+          v-if="cvLink"
+          :href="cvLink.href"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex min-h-11 items-center gap-1 text-[13.5px] font-medium text-ink transition-colors hover:text-accent"
         >
-          <span class="relative z-10">{{ it.label }}</span>
+          <span class="link-draw">CV</span>
+          <IconArrowUpRight class="w-3.5 h-3.5 text-ink-3" />
+        </a>
+
+        <button
+          type="button"
+          @click="toggleTheme"
+          :aria-label="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
+          class="flex size-10 items-center justify-center text-ink-2 transition-colors hover:text-ink cursor-pointer"
+        >
+          <IconSun v-if="isDark" class="w-[18px] h-[18px]" stroke="1.7" />
+          <IconMoon v-else class="w-[18px] h-[18px]" stroke="1.7" />
+        </button>
+      </div>
+
+      <!-- Mobile controls -->
+      <div class="flex items-center gap-1 md:hidden">
+        <button
+          type="button"
+          @click="toggleTheme"
+          :aria-label="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
+          class="flex size-11 items-center justify-center text-ink-2 transition-colors hover:text-ink"
+        >
+          <IconSun v-if="isDark" class="w-[18px] h-[18px]" stroke="1.7" />
+          <IconMoon v-else class="w-[18px] h-[18px]" stroke="1.7" />
+        </button>
+        <button
+          type="button"
+          :aria-expanded="menuOpen"
+          aria-controls="mobile-menu"
+          :aria-label="menuOpen ? 'Close menu' : 'Open menu'"
+          @click="menuOpen = !menuOpen"
+          class="flex size-11 flex-col items-center justify-center gap-[6px] text-ink"
+        >
           <span
-            v-if="activeId === it.id"
-            class="active-pill absolute inset-0 rounded-lg"
+            aria-hidden="true"
+            class="h-[1.5px] w-5 bg-current transition-transform duration-200"
+            :class="menuOpen ? 'translate-y-[3.75px] rotate-45' : ''"
           ></span>
           <span
-            class="absolute bottom-0.5 left-1/2 h-px -translate-x-1/2 rounded-full bg-yellow-400 transition-all duration-300 ease-out"
-            :class="activeId === it.id ? 'w-5 opacity-100' : 'w-0 opacity-0'"
+            aria-hidden="true"
+            class="h-[1.5px] w-5 bg-current transition-transform duration-200"
+            :class="menuOpen ? '-translate-y-[3.75px] -rotate-45' : ''"
           ></span>
         </button>
-      </nav>
+      </div>
+    </nav>
 
-      <button
-        class="ml-auto text-right transition active:scale-[0.98]"
-        @click="goTo('top')"
-      >
-        <div class="text-md font-semibold text-white">
-          Steven Jonathan<span class="text-yellow-400">.</span>
-        </div>
-      </button>
-    </div>
   </header>
 
-  <!-- Mobile overlay -->
+  <!-- Mobile full-width minimal drawer -->
   <Teleport to="body">
-    <div v-if="menuOpen" class="fixed inset-0 z-40 lg:hidden">
-
-      <!-- Backdrop -->
+    <Transition
+      enter-active-class="transition duration-250 ease-out"
+      enter-from-class="opacity-0 -translate-y-2"
+      enter-to-class="opacity-100 translate-y-0"
+      leave-active-class="transition duration-200 ease-in"
+      leave-from-class="opacity-100 translate-y-0"
+      leave-to-class="opacity-0 -translate-y-2"
+    >
       <div
-        class="absolute inset-0 backdrop-blur-sm transition-opacity duration-200"
-        :class="backdropVisible ? 'opacity-100' : 'opacity-0'"
-        @click="closeMenu"
-      ></div>
-
-      <!-- Drawer -->
-      <div
-        class="mobile-drawer absolute left-0 right-0 bg-gray-800/70 backdrop-blur-xl border-b border-gray-700/60 shadow-2xl transition-all duration-[260ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
-        :class="drawerVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-3'"
+        v-if="menuOpen"
+        id="mobile-menu"
+        class="fixed inset-x-0 top-16 bottom-0 z-40 bg-surface md:hidden overflow-y-auto border-t border-rule"
       >
-        <nav class="flex flex-col px-4 pt-3 pb-4">
-          <button
-            v-for="(it, index) in items"
-            :key="it.id"
-            @click="goTo(it.id)"
-            class="mobile-nav-item relative flex items-center justify-between rounded-xl px-4 py-3 text-sm text-left active:scale-[0.98]"
-            :class="activeId === it.id ? 'text-white' : 'text-white/75 hover:text-white'"
-            :style="{
-              transitionDelay: drawerVisible ? `${index * 30}ms` : `${(items.length - index) * 20}ms`,
-              opacity: drawerVisible ? 1 : 0,
-              transform: drawerVisible ? 'translateX(0)' : 'translateX(-8px)',
-            }"
-          >
-            <div class="flex items-center gap-3">
-              <span
-                class="h-1.5 w-1.5 rounded-full flex-shrink-0 transition-all duration-300"
-                :class="activeId === it.id ? 'bg-yellow-400 shadow-[0_0_6px_rgba(250,204,21,0.6)]' : 'bg-white/20'"
-              ></span>
-              <span>{{ it.label }}</span>
-            </div>
-            <span
-              class="h-4 w-0.5 rounded-full transition-all duration-300"
-              :class="activeId === it.id ? 'bg-yellow-400 opacity-100' : 'bg-transparent opacity-0'"
-            ></span>
-          </button>
-        </nav>
+        <div class="flex flex-col justify-between min-h-full px-6 py-8">
+          <ul class="divide-y divide-rule border-b border-rule">
+            <li v-for="(item, idx) in navItems" :key="item.id">
+              <button
+                type="button"
+                @click="handleNav(item.id)"
+                class="flex w-full items-baseline justify-between py-5 text-left"
+              >
+                <span
+                  class="font-wide text-2xl font-bold tracking-[-0.02em]"
+                  :class="activeChapter === item.id || (item.id === 'work' && activeChapter === 'orgs') ? 'text-accent' : 'text-ink'"
+                >
+                  {{ item.label }}
+                </span>
+                <span class="font-mono text-[11px] text-ink-3 tnum">
+                  0{{ idx + 1 }}
+                </span>
+              </button>
+            </li>
+          </ul>
+
+          <div class="pt-8 flex flex-col gap-3">
+            <a
+              v-if="cvLink"
+              :href="cvLink.href"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="action-btn action-btn-primary justify-center"
+            >
+              <span>Download CV</span>
+              <IconArrowUpRight class="w-4 h-4" />
+            </a>
+            <p class="font-mono text-[11px] text-ink-3 text-center pt-2">
+              {{ profile.location }}
+            </p>
+          </div>
+        </div>
       </div>
-    </div>
+    </Transition>
   </Teleport>
 </template>
-
-<style scoped>
-.navbar-header {
-  transform: translateZ(0);
-  will-change: transform;
-}
-
-.desktop-nav-btn::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 8px;
-  background: transparent;
-  transition: background 0.18s ease;
-}
-.desktop-nav-btn:hover::before {
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.active-pill {
-  background: rgba(255, 255, 255, 0.07);
-}
-
-.mobile-drawer {
-  top: var(--navbar-height, 57px);
-}
-
-.mobile-nav-item {
-  transition: color 0.2s ease, transform 0.22s ease, opacity 0.22s ease, background 0.15s ease;
-}
-
-.mobile-nav-item.text-white {
-  background: rgba(255, 255, 255, 0.05);
-}
-</style>
