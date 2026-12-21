@@ -1,52 +1,246 @@
 @import "tailwindcss";
-@import "tailwindcss/preflight" layer(base);
-@import "tailwindcss/utilities" layer(utilities);
-@tailwind utilities;
 
-body {
-  font-family: "Jost", sans-serif;
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Signature palette: sleek obsidian black & warm stone paper with Stevjo yellow (#facc15) */
+:root {
+  --surface: #f2f2ef;
+  --surface-raised: #fafaf8;
+  --rule: #d4d4ce;
+  --ink: #121417;
+  --ink-2: #4a4f55;
+  --ink-3: #6c7279;
+  --accent: #a87600;
+  --accent-btn: #facc15;
+  --accent-btn-hover: #eab308;
+  --accent-ink: #111214;
+  --wash: rgba(18, 20, 23, 0.04);
+  --shadow-lift: 0 1px 2px rgba(18, 20, 23, 0.06), 0 12px 32px rgba(18, 20, 23, 0.1);
 }
 
-.bg-blob {
+.dark {
+  --surface: #0b0c0e;
+  --surface-raised: #131519;
+  --rule: #242830;
+  --ink: #f0f1f3;
+  --ink-2: #a0a5af;
+  --ink-3: #6f7682;
+  --accent: #facc15;
+  --accent-btn: #facc15;
+  --accent-btn-hover: #fde047;
+  --accent-ink: #0b0c0e;
+  --wash: rgba(240, 241, 243, 0.045);
+  --shadow-lift: 0 1px 2px rgba(0, 0, 0, 0.55), 0 16px 44px rgba(0, 0, 0, 0.6);
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-rule: var(--rule);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --font-sans: "Mona Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "Martian Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html {
+    background-color: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--surface);
+    color: var(--ink);
+    min-height: 100dvh;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  ::selection {
+    background-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  a {
+    text-underline-offset: 4px;
+  }
+
+  /* Respect user motion preferences */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+/* Editorial wide display font variant (Mona Sans width axis) */
+.font-wide {
+  font-family: var(--font-sans);
+  font-stretch: 125%;
+  font-variation-settings: "wdth" 125;
+}
+
+/* Crisp underline draw animation on hover */
+.link-draw {
+  position: relative;
+  display: inline-block;
+}
+
+.link-draw::after {
+  content: "";
   position: absolute;
-  border-radius: 9999px;
-  width: clamp(180px, 30vw, 520px);
-  height: clamp(180px, 30vw, 520px);
-  filter: blur(clamp(40px, 6vw, 80px));
-  opacity: 0.28;
-  animation: float-random 28s ease-in-out infinite;
-  will-change: transform;
-  max-width: 90vw;
-  max-height: 90vw;
+  inset-inline: 0;
+  bottom: -2px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: 100% 50%;
+  transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.bg-blob.blob-1 {
-  animation-duration: 10s;
-}
-.bg-blob.blob-2 {
-  animation-duration: 17s;
-}
-.bg-blob.blob-3 {
-  animation-duration: 13s;
+.link-draw:hover::after,
+.link-draw:focus-visible::after,
+a:hover > .link-draw::after,
+button:hover > .link-draw::after,
+.link-draw.is-active::after {
+  transform: scaleX(1);
+  transform-origin: 0% 50%;
 }
 
-@keyframes float-random {
-  0% {
-    transform: translate(0px, 0px) scale(1) rotate(0deg);
+.link-draw-accent::after {
+  background: var(--accent);
+  height: 1.5px;
+}
+
+/* Tabular numerals for dates, indices, metrics */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle architectural dot matrix plate (used sparingly behind portrait) */
+.plate-grid {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--ink) 18%, transparent) 0.75px,
+    transparent 0.9px
+  );
+  background-size: 10px 10px;
+}
+
+/* Studio portrait frame with registration corner ticks */
+.portrait-frame {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: var(--surface-raised);
+  border: 1px solid var(--rule);
+}
+
+.portrait-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+  filter: grayscale(12%) contrast(1.04);
+  transition: filter 0.5s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.portrait-frame:hover img {
+  filter: grayscale(0%) contrast(1.02);
+  transform: scale(1.02);
+}
+
+/* Minimal hairline button (zero rounded pill slop) */
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.75rem;
+  padding-inline: 1.15rem;
+  border: 1px solid var(--rule);
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  cursor: pointer;
+}
+
+.action-btn:hover {
+  border-color: var(--ink);
+  background: var(--wash);
+}
+
+.action-btn-primary {
+  background: var(--accent-btn);
+  border-color: var(--accent-btn);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.action-btn-primary:hover {
+  background: var(--accent-btn-hover);
+  border-color: var(--accent-btn-hover);
+  color: var(--accent-ink);
+}
+
+/* Sequential blink wave for Organizations & Events (newest -> oldest) */
+@keyframes org-blink {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.9);
+    background-color: var(--rule);
+    box-shadow: 0 0 0 0 transparent;
   }
-  20% {
-    transform: translate(120px, -80px) scale(1.1) rotate(20deg);
+  12%, 26% {
+    opacity: 1;
+    transform: scale(1.25);
+    background-color: var(--accent);
+    box-shadow: 0 0 10px 2px color-mix(in srgb, var(--accent) 55%, transparent);
   }
-  40% {
-    transform: translate(-100px, 60px) scale(0.95) rotate(-15deg);
+  42% {
+    opacity: 0.35;
+    transform: scale(0.95);
+    background-color: var(--accent);
+    box-shadow: 0 0 0 0 transparent;
   }
-  60% {
-    transform: translate(80px, 120px) scale(1.15) rotate(10deg);
+}
+
+.org-blink-dot {
+  background-color: var(--rule);
+  animation: org-blink 5.6s ease-in-out infinite;
+  will-change: opacity, transform, background-color;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .org-blink-dot {
+    animation: none;
+    background-color: var(--accent);
+    opacity: 0.8;
   }
-  80% {
-    transform: translate(-60px, -90px) scale(1.05) rotate(-8deg);
-  }
-  100% {
-    transform: translate(0px, 0px) scale(1) rotate(0deg);
-  }
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--surface);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--rule);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-3);
 }
