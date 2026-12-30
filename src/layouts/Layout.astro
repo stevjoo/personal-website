@@ -1,11 +1,46 @@
 ---
 import '../assets/main.css';
+import { profile } from '../data/profile.js';
 
 interface Props {
   title: string;
 }
 
 const { title } = Astro.props;
+
+const SITE = 'https://stevjo.my.id/';
+const currentJob = profile.work[0];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebSite', '@id': `${SITE}#website`, url: SITE, name: profile.name, alternateName: 'Stevjo', inLanguage: 'en' },
+    {
+      '@type': 'ProfilePage',
+      '@id': `${SITE}#page`,
+      url: SITE,
+      name: title,
+      isPartOf: { '@id': `${SITE}#website` },
+      mainEntity: { '@id': `${SITE}#person` },
+    },
+    {
+      '@type': 'Person',
+      '@id': `${SITE}#person`,
+      name: profile.name,
+      alternateName: ['Stevjo', 'stevjoo'],
+      url: SITE,
+      image: new URL(profile.avatar, SITE).href,
+      email: profile.email,
+      jobTitle: currentJob.role,
+      worksFor: { '@type': 'Organization', name: currentJob.company },
+      description: profile.about.lead,
+      address: { '@type': 'PostalAddress', addressRegion: 'Jakarta Metropolitan Area', addressCountry: 'ID' },
+      affiliation: { '@type': 'CollegeOrUniversity', name: 'Universitas Multimedia Nusantara', alternateName: 'UMN' },
+      sameAs: profile.links.filter((l) => /linkedin|github|instagram/.test(l.href)).map((l) => l.href),
+      knowsAbout: ['Network Security', 'Network Engineering', 'Cybersecurity', 'Hillstone Networks', 'Aruba', 'Firewall', 'Linux', 'CTF', 'Vue.js', 'React', 'Laravel', 'Python', 'Rust'],
+    },
+  ],
+};
 ---
 
 <!doctype html>
@@ -13,13 +48,13 @@ const { title } = Astro.props;
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <meta name="theme-color" content="#0b0c0e" media="(prefers-color-scheme: dark)" />
-        <meta name="theme-color" content="#f2f2ef" media="(prefers-color-scheme: light)" />
+        <!-- Follows the site's own theme, not the device's -->
+        <meta name="theme-color" content="#111729" />
         <link rel="icon" type="image/x-icon" href="/favicon.ico" />
 
         <!-- Primary SEO -->
         <title>{title}</title>
-        <meta name="description" content="Personal portfolio of Steven Jonathan, also known as Stevjo. Network Security Engineer, Cybersecurity Analyst, and Software Developer based in Jakarta. Specializing in Hillstone Networks, Aruba, cybersecurity, networking, and fullstack web development." />
+        <meta name="description" content="Steven Jonathan (Stevjo) is a Network Security Engineer in Jakarta working with Hillstone Networks and Aruba, plus blue team security and fullstack web development." />
         <meta name="keywords" content="Steven Jonathan, Stevjo, stevjoo, Network Engineer, Cybersecurity Analyst, Software Developer, Jakarta, UMN, Universitas Multimedia Nusantara, Informatics, CTF, Laravel, Vue, React, Linux, Firewall" />
         <meta name="author" content="Steven Jonathan" />
         <meta name="robots" content="index, follow" />
@@ -29,7 +64,7 @@ const { title } = Astro.props;
         <!-- Open Graph (for social media previews) -->
         <meta property="og:type" content="profile" />
         <meta property="og:title" content="Steven Jonathan (Stevjo) | Network Engineer & Cybersecurity Analyst" />
-        <meta property="og:description" content="Personal portfolio of Steven Jonathan (Stevjo) — Network Engineer, Cybersecurity Analyst, and Software Developer based in Jakarta, Indonesia." />
+        <meta property="og:description" content="Network Security Engineer in Jakarta working with Hillstone Networks and Aruba, plus blue team security and fullstack web development." />
         <meta property="og:url" content="https://stevjo.my.id/" />
         <meta property="og:image" content="https://stevjo.my.id/Steven%20Jonathan%20-%20Stevjo.webp" />
         <meta property="og:image:alt" content="Steven Jonathan - Stevjo profile photo" />
@@ -46,53 +81,17 @@ const { title } = Astro.props;
         <meta name="twitter:image" content="https://stevjo.my.id/Steven%20Jonathan%20-%20Stevjo.webp" />
         <meta name="twitter:image:alt" content="Steven Jonathan - Stevjo" />
 
-        <!-- JSON-LD Structured Data (Person Schema) -->
-        <script type="application/ld+json" is:inline>
-        {
-          "@context": "https://schema.org",
-          "@type": "Person",
-          "name": "Steven Jonathan",
-          "alternateName": ["Stevjo", "stevjoo"],
-          "url": "https://stevjo.my.id",
-          "image": "https://stevjo.my.id/Steven%20Jonathan%20-%20Stevjo.webp",
-          "email": "steven.jonathan2005@gmail.com",
-          "jobTitle": "Network Engineer & Cybersecurity Analyst",
-          "description": "Fourth-year Informatics student at Universitas Multimedia Nusantara. Network Engineer Intern, Cybersecurity Analyst, and Software Developer.",
-          "address": {
-            "@type": "PostalAddress",
-            "addressRegion": "Jakarta Metropolitan Area",
-            "addressCountry": "ID"
-          },
-          "alumniOf": {
-            "@type": "CollegeOrUniversity",
-            "name": "Universitas Multimedia Nusantara",
-            "alternateName": "UMN"
-          },
-          "sameAs": [
-            "https://github.com/stevjoo",
-            "https://www.linkedin.com/in/stevenjonathan-id",
-            "https://instagram.com/stev.jo__"
-          ],
-          "knowsAbout": [
-            "Cybersecurity",
-            "Network Engineering",
-            "Linux",
-            "Firewall",
-            "CTF",
-            "Vue.js",
-            "React",
-            "Laravel",
-            "Python",
-            "Rust"
-          ]
-        }
-        </script>
+        <!-- JSON-LD structured data, built from profile.js so it always matches the page -->
+        <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} />
 
-        <!-- Fonts: Mona Sans (variable with wdth 75..125) & Martian Mono -->
+        <!-- The boot screen waits for this image, so fetch it right away -->
+        <link rel="preload" as="image" href={profile.cutoutAvatar} type="image/webp" fetchpriority="high" />
+
+        <!-- Fonts: Mona Sans (variable with wdth 75..125) & IBM Plex Mono -->
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link
-            href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@300;400;500;600&family=Mona+Sans:ital,wdth,wght@0,75..125,300..800;1,75..125,300..800&display=swap"
+            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Mona+Sans:ital,wdth,wght@0,75..125,300..800;1,75..125,300..800&display=swap"
             rel="stylesheet"
         />
 
@@ -104,38 +103,163 @@ const { title } = Astro.props;
                 if (stored === 'light') {
                     root.classList.remove('dark');
                     root.style.colorScheme = 'light';
+                    document.querySelector('meta[name="theme-color"]').content = '#f2f2ee';
                 } else {
                     root.classList.add('dark');
                     root.style.colorScheme = 'dark';
                 }
                 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
                     root.classList.add('intro-pending');
-                    // Failsafe: guarantee scroll unlocks even if hydration fails
+                    // Last-resort failsafe if the boot script below ever throws
                     setTimeout(function () {
-                        root.classList.remove('intro-pending', 'intro-exiting');
-                        root.classList.add('intro-ready');
-                    }, 3000);
+                        root.classList.remove('intro-pending', 'intro-seam', 'intro-exiting');
+                    }, 12000);
                 }
             } catch (e) {}
         </script>
     </head>
     <body class="antialiased overflow-x-clip">
-        <!-- Pre-hydration intro curtain: instant clean first paint before Vue mounts -->
-        <div id="intro-boot" class="intro-boot" aria-hidden="true">
-            <div class="intro-boot-inner">
-                <div class="intro-boot-word font-wide">
-                    Steven Jonathan<span class="text-accent">.</span>
+        <!-- Console boot screen: covers the page until fonts, portrait and layout are really ready -->
+        <div id="intro-boot" class="intro-boot" aria-hidden="true" data-nosnippet>
+            <div class="intro-shutter intro-shutter-top"></div>
+            <div class="intro-shutter intro-shutter-bottom"></div>
+            <div class="intro-boot-seam"></div>
+
+            <div class="intro-term">
+                <div class="intro-term-bar">
+                    <span><i class="led"></i>stevjo-core-01 · con0</span>
+                    <span id="intro-boot-pct" class="intro-term-pct">0%</span>
                 </div>
-                <div class="intro-boot-meta font-mono">
-                    <span>Network &amp; Security</span>
-                    <span class="intro-boot-pct" id="intro-boot-pct">00</span>
-                </div>
-                <div class="intro-boot-track">
-                    <div class="intro-boot-bar" id="intro-boot-bar"></div>
+                <div id="intro-term-log" class="intro-term-log"></div>
+                <div class="intro-term-track">
+                    <div class="intro-term-fill" id="intro-boot-bar"></div>
                 </div>
             </div>
-            <div class="intro-boot-edge"></div>
         </div>
+        <script is:inline>
+            (function () {
+                const root = document.documentElement;
+                const boot = document.getElementById('intro-boot');
+                if (!root.classList.contains('intro-pending')) {
+                    boot.remove();
+                    return;
+                }
+
+                const log = document.getElementById('intro-term-log');
+                const bar = document.getElementById('intro-boot-bar');
+                const pct = document.getElementById('intro-boot-pct');
+                const MAX_WAIT = 8000; // never hold a visitor hostage on a bad connection
+                let fast = false; // click / tap / key skips the typing, never the real checks
+
+                /* ---------- input lock ---------- */
+                const SCROLL_KEYS = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Space', 'Home', 'End'];
+                const block = (e) => e.preventDefault();
+                const onKey = (e) => {
+                    fast = true;
+                    if (SCROLL_KEYS.includes(e.code)) e.preventDefault();
+                };
+                const skip = () => { fast = true; };
+                addEventListener('wheel', block, { passive: false });
+                addEventListener('touchmove', block, { passive: false });
+                addEventListener('keydown', onKey);
+                boot.addEventListener('pointerdown', skip);
+
+                /* ---------- real readiness checks ---------- */
+                const appReady = new Promise((r) => document.addEventListener('app:ready', r, { once: true }));
+                const fontsReady = Promise.all([
+                    document.fonts.load('800 80px "Mona Sans"'),
+                    document.fonts.load('500 16px "Mona Sans"'),
+                    document.fonts.load('500 12px "IBM Plex Mono"'),
+                ]).then(() => appReady).then(() => document.fonts.ready);
+                const portraitReady = appReady.then(() =>
+                    Promise.all([...document.querySelectorAll('.hero-portrait-img')].map((img) => img.decode()))
+                );
+                const settle = (p) => Promise.race([
+                    p.then(() => 'up', () => 'down'),
+                    new Promise((r) => setTimeout(r, MAX_WAIT, 'timeout')),
+                ]);
+                const ports = [
+                    ['Gi0/0', 'fonts', settle(fontsReady)],
+                    ['Gi0/1', 'portrait', settle(portraitReady)],
+                    ['Gi0/2', 'layout', settle(appReady)],
+                ];
+
+                /* ---------- terminal ---------- */
+                const wait = (ms) => (fast || document.hidden ? Promise.resolve() : new Promise((r) => setTimeout(r, ms)));
+                const el = (cls, text) => {
+                    const n = document.createElement('span');
+                    n.className = cls;
+                    n.textContent = text || '';
+                    return n;
+                };
+                const line = (...parts) => {
+                    const row = document.createElement('div');
+                    row.append(...parts);
+                    log.append(row);
+                    return row;
+                };
+                const cursor = el('intro-term-cursor blink-cursor');
+                const type = async (prompt, cmd) => {
+                    const out = el('t-cmd');
+                    line(el('t-prompt', prompt + ' '), out, cursor);
+                    await wait(70);
+                    // Clock-based, so slow timers or a busy main thread never stretch the intro
+                    const start = performance.now();
+                    for (let n = 0; n < cmd.length; ) {
+                        await wait(24);
+                        n = fast || document.hidden ? cmd.length : Math.ceil((performance.now() - start) / 20);
+                        out.textContent = cmd.slice(0, n);
+                    }
+                    await wait(70);
+                };
+                let done = 0;
+                const progress = () => {
+                    done += 1;
+                    bar.style.transform = `scaleX(${done / 5})`;
+                    pct.textContent = `${done * 20}%`;
+                };
+
+                async function run() {
+                    line(el('t-dim', 'Steven Jonathan — Network & Security, Jakarta'));
+                    line(el('t-dim', 'Press RETURN to get started.'));
+                    await type('stevjo-core-01>', 'enable');
+                    await type('stevjo-core-01#', 'show interfaces status');
+                    line(el('t-dim t-col', 'Port'), el('t-dim t-col t-wide', 'Name'), el('t-dim', 'Status'));
+                    await Promise.all(ports.map(async ([port, name, check], i) => {
+                        const status = el('t-wait', 'connecting');
+                        line(el('t-col', port), el('t-col t-wide', name), status);
+                        const [state] = await Promise.all([check, wait(140 + i * 110)]);
+                        status.textContent = state;
+                        status.className = state === 'up' ? 't-up' : 't-down';
+                        progress();
+                    }));
+                    await type('stevjo-core-01(config)#', 'interface website');
+                    progress();
+                    await type('stevjo-core-01(config-if)#', 'no shutdown');
+                    line(el('t-up', '%LINK-3-UPDOWN: website, changed state to up'), cursor);
+                    progress();
+                    await wait(380);
+                }
+
+                /* ---------- open the shutters on a finished page ---------- */
+                function open() {
+                    root.classList.add('intro-seam');
+                    setTimeout(() => {
+                        root.classList.add('intro-exiting');
+                        root.classList.remove('intro-pending');
+                    }, 300);
+                    setTimeout(() => {
+                        root.classList.remove('intro-seam', 'intro-exiting');
+                        removeEventListener('wheel', block);
+                        removeEventListener('touchmove', block);
+                        removeEventListener('keydown', onKey);
+                        boot.remove();
+                    }, 1120);
+                }
+
+                run().then(open, open);
+            })();
+        </script>
         <slot />
     </body>
 </html>

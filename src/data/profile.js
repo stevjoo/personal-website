@@ -8,6 +8,7 @@ export const profile = {
   phone: "+62 856 1396 967",
   whatsapp: "https://wa.me/+628561396967",
   avatar: "/Steven%20Jonathan%20-%20Stevjo.webp",
+  cutoutAvatar: "/portrait-hero.webp",
 
   links: [
     {
@@ -53,20 +54,19 @@ export const profile = {
       sub: "@ SiSTECH Kharisma",
     },
     {
+      label: "Handling",
+      title: "Hillstone Networks & Aruba Networks",
+      sub: "Config, Sizing, PoC, Technical Consulting",
+    },
+    {
       label: "Studying",
       title: "S.Kom Informatics",
       sub: "UMN · GPA 3.82",
     },
     {
       label: "Focus",
-      title: "Networking, Blue Team,",
+      title: "Networking & Blue Team",
       sub: "Fullstack web",
-    },
-    {
-      label: "Open to",
-      title: "Project and Collab",
-      sub: "Always Available",
-      hasPulse: true,
     },
   ],
 
@@ -85,8 +85,8 @@ export const profile = {
     body: "In parallel, I also contribute to fullstack web development and software development projects. Passionate about designing secure and scalable systems, and always eager to learn and grow through real-world problem solving and collaboration.",
     metrics: [
       { value: "3+", label: "Years studying CS" },
-      { value: "7+", label: "Org & event roles" },
-      { value: "7+", label: "Shipped projects" },
+      { value: "5+", label: "Org & event roles" },
+      { value: "5+", label: "Shipped projects" },
     ],
   },
 
@@ -102,6 +102,7 @@ export const profile = {
   spokenLanguages: [
     { name: "Bahasa Indonesia", level: "Native" },
     { name: "English", level: "Professional" },
+    { name: "Hokkien", level: "Native" },
   ],
 
   work: [

@@ -2,33 +2,35 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Signature palette: sleek obsidian black & warm stone paper with Stevjo yellow (#facc15) */
+/* Signature palette: varsity-jacket navy with yellow (#facc15) & warm stone paper with golden yellow (#ca8a04) */
 :root {
-  --surface: #f2f2ef;
+  --surface: #f2f2ee;
   --surface-raised: #fafaf8;
   --rule: #d4d4ce;
   --ink: #121417;
   --ink-2: #4a4f55;
   --ink-3: #6c7279;
-  --accent: #facc15;
-  --accent-hover: #eab308;
-  --accent-ink: #0b0c0e;
+  --accent: #ca8a04;
+  --accent-text: #ca8a04;
+  --accent-hover: #b47c00;
+  --accent-ink: #ffffff;
   --wash: rgba(18, 20, 23, 0.04);
   --shadow-lift: 0 1px 2px rgba(18, 20, 23, 0.06), 0 12px 32px rgba(18, 20, 23, 0.1);
 }
 
 .dark {
-  --surface: #0b0c0e;
-  --surface-raised: #131519;
-  --rule: #242830;
-  --ink: #f0f1f3;
-  --ink-2: #a0a5af;
-  --ink-3: #6f7682;
+  --surface: #111729; /* also in Layout.astro and Navbar.vue as theme-color */
+  --surface-raised: #19203a;
+  --rule: #2a3350;
+  --ink: #f1f3f8;
+  --ink-2: #a9b1c6;
+  --ink-3: #7f89a3;
   --accent: #facc15;
+  --accent-text: #facc15;
   --accent-hover: #fde047;
-  --accent-ink: #0b0c0e;
-  --wash: rgba(240, 241, 243, 0.045);
-  --shadow-lift: 0 1px 2px rgba(0, 0, 0, 0.55), 0 16px 44px rgba(0, 0, 0, 0.6);
+  --accent-ink: #111729;
+  --wash: rgba(241, 243, 248, 0.045);
+  --shadow-lift: 0 1px 2px rgba(4, 7, 16, 0.55), 0 16px 44px rgba(4, 7, 16, 0.6);
 }
 
 @theme inline {
@@ -41,7 +43,7 @@
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --font-sans: "Mona Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: "Martian Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 @layer base {
@@ -50,6 +52,7 @@
     color: var(--ink);
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    scrollbar-gutter: stable; /* boot screen hides overflow: keep page width identical before/after */
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -79,11 +82,357 @@
   }
 }
 
+/* Readable accent text in light mode (4.96:1 WCAG AA) while keeping #facc15 for fills/buttons */
+.text-accent,
+.hover\:text-accent:hover,
+.group:hover .group-hover\:text-accent {
+  color: var(--accent-text);
+}
+
+/* Plex Mono runs small: match the optical size the labels were designed at */
+.font-mono,
+.action-btn {
+  font-size-adjust: 0.57;
+}
+
 /* Editorial wide display font variant (Mona Sans width axis) */
 .font-wide {
   font-family: var(--font-sans);
   font-stretch: 125%;
   font-variation-settings: "wdth" 125;
+}
+
+/* Architectural outlined display text for layered Hero typography */
+.text-stroke-editorial {
+  color: transparent;
+  -webkit-text-stroke: 1.5px color-mix(in srgb, var(--ink) 28%, transparent);
+}
+
+@media (min-width: 1024px) {
+  .text-stroke-editorial {
+    -webkit-text-stroke: 1.75px color-mix(in srgb, var(--ink) 26%, transparent);
+  }
+}
+
+/* =========================================================
+ * Hero portrait: natural colours, blended by light and soft edges only
+ * ========================================================= */
+.hero-portrait {
+  position: relative;
+  height: 100%;
+  aspect-ratio: 960 / 1402;
+  flex: none;
+  /* Dissolve into the floor line instead of ending on a hard cut */
+  mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
+}
+
+.hero-portrait-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+/* Edge falloff in the page colour, clipped to the silhouette (face stays untouched) */
+.hero-portrait-tone {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--surface) 30%, transparent),
+    transparent 26% 74%,
+    color-mix(in srgb, var(--surface) 30%, transparent)
+  );
+  mask: var(--portrait) center / 100% 100% no-repeat;
+}
+
+/* Displaced slices that only show during a glitch burst */
+.hero-portrait-slice {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: var(--portrait) center / 100% 100% no-repeat;
+  /* Half a cycle behind the name, so the two never tear at once */
+  animation: portrait-slice-a 7s steps(1) -3.6s infinite;
+}
+
+.hero-portrait-slice-accent {
+  background: var(--accent);
+  mask: var(--portrait) center / 100% 100% no-repeat;
+  animation-name: portrait-slice-b;
+}
+
+/* Jacket only: every slice starts below 40% of the height so the face never tears */
+@keyframes portrait-slice-a {
+  0%, 100% { opacity: 0; }
+  92% { opacity: 1; clip-path: inset(44% 0 42% 0); transform: translateX(2.2%); }
+  93.5% { opacity: 1; clip-path: inset(66% 0 20% 0); transform: translateX(-2.8%); }
+  95% { opacity: 1; clip-path: inset(52% 0 38% 0); transform: translateX(1.4%); }
+  96.5% { opacity: 0; }
+}
+
+@keyframes portrait-slice-b {
+  0%, 100% { opacity: 0; }
+  92% { opacity: 0.8; clip-path: inset(58% 0 40.5% 0); transform: translateX(-2.6%); }
+  93.5% { opacity: 0.8; clip-path: inset(48% 0 51% 0); transform: translateX(2%); }
+  95% { opacity: 0.8; clip-path: inset(70% 0 28.5% 0); transform: translateX(-1.6%); }
+  96.5% { opacity: 0; }
+}
+
+/* Dot field that fades out on every side, with a faint accent glow behind the subject */
+.hero-field {
+  background-image:
+    radial-gradient(ellipse 42% 52% at 50% 58%, color-mix(in srgb, var(--accent) 13%, transparent), transparent),
+    radial-gradient(circle, color-mix(in srgb, var(--ink) 24%, transparent) 0.75px, transparent 1px);
+  background-size: 100% 100%, 12px 12px;
+  mask-image: radial-gradient(ellipse 50% 58% at 50% 56%, #000 25%, transparent 100%);
+}
+
+/* =========================================================
+ * Signal effects: glitch bursts, link LEDs, block cursor
+ * ========================================================= */
+.glitch-title {
+  position: relative;
+}
+
+.glitch-title::before,
+.glitch-title::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  animation: glitch-slice-a 7s steps(1) infinite;
+}
+
+.glitch-title::before {
+  color: var(--accent);
+  animation-name: glitch-slice-b;
+}
+
+/* One ~0.45s burst every 7s; the portrait runs half a cycle later */
+@keyframes glitch-slice-a {
+  0%, 100% { opacity: 0; }
+  92% { opacity: 1; clip-path: inset(16% 0 66% 0); transform: translateX(2.2%); }
+  93.5% { opacity: 1; clip-path: inset(58% 0 24% 0); transform: translateX(-2.8%); }
+  95% { opacity: 1; clip-path: inset(36% 0 52% 0); transform: translateX(1.4%); }
+  96.5% { opacity: 1; clip-path: inset(72% 0 16% 0); transform: translateX(-1%); }
+  98% { opacity: 0; }
+}
+
+@keyframes glitch-slice-b {
+  0%, 100% { opacity: 0; }
+  92% { opacity: 0.85; clip-path: inset(34% 0 61% 0); transform: translateX(-2.6%); }
+  93.5% { opacity: 0.85; clip-path: inset(48% 0 48% 0); transform: translateX(2%); }
+  95% { opacity: 0.85; clip-path: inset(66% 0 29% 0); transform: translateX(-1.6%); }
+  96.5% { opacity: 0; }
+}
+
+/* Section headings lock on like a signal when their chapter arrives */
+.is-active .glitch-head,
+.m-reveal.is-visible .glitch-head {
+  animation: glitch-lock 0.5s steps(1) 0.12s backwards;
+}
+
+@keyframes glitch-lock {
+  0% { opacity: 0; }
+  15% { opacity: 1; clip-path: inset(0 0 62% 0); transform: translateX(-14px); text-shadow: 5px 0 var(--accent); }
+  35% { opacity: 1; clip-path: inset(44% 0 0 0); transform: translateX(10px); text-shadow: -4px 0 var(--accent); }
+  55% { opacity: 0.35; clip-path: none; transform: none; }
+  70% { opacity: 1; clip-path: inset(0 0 24% 0); transform: translateX(-4px); text-shadow: 3px 0 var(--accent); }
+  85%, 100% { opacity: 1; clip-path: none; transform: none; text-shadow: none; }
+}
+
+/* Recurring heading glitches, one character per section (set up by v-glitch).
+   Every loop has its own length, so no two ever fall into step. */
+.glitch-loop {
+  position: relative;
+}
+
+.glitch-layer {
+  position: absolute;
+  inset: 0;
+  display: inherit;
+  gap: inherit;
+  align-items: inherit;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  animation: 4.1s steps(1) var(--glitch-offset, 0s) infinite;
+}
+
+.glitch-layer-b,
+.glitch-layer-b *,
+.glitch-scan > .glitch-layer,
+.glitch-scan > .glitch-layer * {
+  color: var(--accent) !important;
+}
+
+/* Work: horizontal tears */
+.glitch-slice > .glitch-layer-a { animation-name: glitch-loop-a; }
+.glitch-slice > .glitch-layer-b { animation-name: glitch-loop-b; }
+
+@keyframes glitch-loop-a {
+  0%, 100% { opacity: 0; }
+  80% { opacity: 1; clip-path: inset(14% 0 64% 0); transform: translateX(0.18em); }
+  84% { opacity: 1; clip-path: inset(58% 0 20% 0); transform: translateX(-0.22em); }
+  88% { opacity: 1; clip-path: inset(34% 0 50% 0); transform: translateX(0.13em); }
+  92% { opacity: 0; }
+}
+
+@keyframes glitch-loop-b {
+  0%, 100% { opacity: 0; }
+  80% { opacity: 0.9; clip-path: inset(36% 0 58% 0); transform: translateX(-0.2em); }
+  84% { opacity: 0.9; clip-path: inset(20% 0 74% 0); transform: translateX(0.16em); }
+  88% { opacity: 0.9; clip-path: inset(70% 0 24% 0); transform: translateX(-0.11em); }
+  92% { opacity: 0; }
+}
+
+/* Orgs: colour channels drift apart, overshoot, snap back */
+.glitch-rgb > .glitch-layer {
+  z-index: -1;
+  animation: glitch-rgb-a 5.3s cubic-bezier(0.3, 0, 0.2, 1) infinite;
+}
+.glitch-rgb { isolation: isolate; }
+.glitch-rgb > .glitch-layer-a,
+.glitch-rgb > .glitch-layer-a * { color: var(--ink-3) !important; }
+.glitch-rgb > .glitch-layer-b { animation-name: glitch-rgb-b; }
+
+@keyframes glitch-rgb-a {
+  0%, 70%, 88%, 100% { opacity: 0; transform: none; }
+  74% { opacity: 0.9; transform: translate(-0.14em, 0.05em); }
+  79% { opacity: 0.9; transform: translate(-0.05em, -0.03em); }
+  83% { opacity: 0.9; transform: translate(-0.2em, 0.02em); }
+}
+
+@keyframes glitch-rgb-b {
+  0%, 70%, 88%, 100% { opacity: 0; transform: none; }
+  74% { opacity: 0.9; transform: translate(0.14em, -0.05em); }
+  79% { opacity: 0.9; transform: translate(0.05em, 0.03em); }
+  83% { opacity: 0.9; transform: translate(0.2em, -0.02em); }
+}
+
+/* Projects: a hot scanline sweeps the word */
+.glitch-scan > .glitch-layer {
+  animation: glitch-scan 3.7s linear infinite;
+}
+
+@keyframes glitch-scan {
+  0%, 55% { opacity: 1; clip-path: inset(-10% 0 110% 0); transform: none; }
+  80%, 100% { opacity: 1; clip-path: inset(110% 0 -10% 0); transform: translateX(0.06em); }
+  67% { clip-path: inset(42% 0 34% 0); transform: translateX(0.1em); }
+}
+
+/* Toolkit: vertical blocks fall out of their slot */
+.glitch-columns > .glitch-layer { animation-duration: 4.7s; }
+.glitch-columns > .glitch-layer-a { animation-name: glitch-columns-a; }
+.glitch-columns > .glitch-layer-b { animation-name: glitch-columns-b; }
+
+@keyframes glitch-columns-a {
+  0%, 100% { opacity: 0; }
+  76% { opacity: 1; clip-path: inset(-20% 78% -20% 10%); transform: translateY(0.2em); }
+  80% { opacity: 1; clip-path: inset(-20% 34% -20% 52%); transform: translateY(-0.18em); }
+  84% { opacity: 1; clip-path: inset(-20% 12% -20% 74%); transform: translateY(0.14em); }
+  88% { opacity: 0; }
+}
+
+@keyframes glitch-columns-b {
+  0%, 100% { opacity: 0; }
+  76% { opacity: 0.9; clip-path: inset(-20% 50% -20% 44%); transform: translateY(-0.16em); }
+  80% { opacity: 0.9; clip-path: inset(-20% 82% -20% 12%); transform: translateY(0.2em); }
+  84% { opacity: 0.9; clip-path: inset(-20% 26% -20% 68%); transform: translateY(-0.12em); }
+  88% { opacity: 0; }
+}
+
+/* About: a failing neon tube, number and word on different circuits */
+.glitch-flicker > * { animation: glitch-flicker 5.9s steps(1) infinite; }
+.glitch-flicker > :nth-child(2) { animation-duration: 4.9s; animation-delay: -2.3s; }
+
+@keyframes glitch-flicker {
+  0%, 62%, 100% { opacity: 1; }
+  58% { opacity: 0.25; }
+  66% { opacity: 0.5; }
+  69% { opacity: 1; }
+  76% { opacity: 0.15; }
+  81% { opacity: 1; }
+}
+
+/* Contact: each line loses sync on its own beat */
+.glitch-lines > * { animation: glitch-lines 6.1s steps(1) infinite; }
+.glitch-lines > :nth-child(2) { animation-duration: 7.3s; animation-delay: -4.4s; }
+.glitch-lines > :nth-child(3) { animation-duration: 5.2s; animation-delay: -2.1s; }
+
+@keyframes glitch-lines {
+  0%, 100% { transform: none; text-shadow: none; }
+  84% { transform: translateX(0.16em) skewX(-14deg); text-shadow: -0.08em 0 var(--accent); }
+  87% { transform: translateX(-0.1em) skewX(9deg); text-shadow: 0.1em 0 var(--ink-3); }
+  90% { transform: translateX(0.04em); text-shadow: none; }
+  93% { transform: none; }
+}
+
+/* Project titles and counters: overlay text resolves from noise */
+.is-scrambling,
+.is-scrambling > :not(.glitch-layer) {
+  color: transparent !important;
+}
+
+.is-scrambling > .glitch-layer-scramble {
+  opacity: 1;
+  animation: none;
+  color: var(--ink);
+}
+
+/* Switch-port activity LED: uneven, like real traffic */
+.led {
+  animation: led-activity 2.8s steps(1) infinite;
+}
+
+@keyframes led-activity {
+  0%, 52%, 72%, 100% { opacity: 1; }
+  44%, 64% { opacity: 0.2; }
+}
+
+.blink-cursor {
+  animation: cursor-blink 1.2s steps(1) infinite;
+}
+
+@keyframes cursor-blink {
+  0%, 100% { opacity: 1; }
+  55% { opacity: 0; }
+}
+
+/* Active tab types itself in; clip + transform only, so neighbouring tabs never move */
+.tab-typed {
+  animation: tab-type calc(var(--n) * 62ms) steps(var(--n)) 0.12s backwards;
+}
+
+@keyframes tab-type {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+.tab-cursor {
+  animation:
+    tab-cursor calc(var(--n) * 62ms) steps(var(--n)) 0.12s backwards,
+    cursor-blink 1.2s steps(1) calc(var(--n) * 62ms + 0.12s) infinite;
+}
+
+@keyframes tab-cursor {
+  from { transform: translateX(calc(var(--n) * -1ch)); }
+  to { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-typed,
+  .tab-cursor,
+  .led,
+  .blink-cursor,
+  .glitch-head,
+  .glitch-title::before,
+  .glitch-title::after,
+  .hero-portrait-slice {
+    animation: none !important;
+  }
 }
 
 /* Crisp underline draw animation on hover */
@@ -123,16 +472,6 @@ button:hover > .link-draw::after,
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle architectural dot matrix plate (used sparingly behind portrait) */
-.plate-grid {
-  background-image: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--ink) 18%, transparent) 0.75px,
-    transparent 0.9px
-  );
-  background-size: 10px 10px;
-}
-
 /* Studio portrait frame with registration corner ticks */
 .portrait-frame {
   position: relative;
@@ -163,13 +502,15 @@ button:hover > .link-draw::after,
   align-items: center;
   gap: 0.5rem;
   height: 2.75rem;
-  padding-inline: 1.15rem;
+  padding-inline: clamp(0.7rem, 2.6vw, 1.15rem);
+  white-space: nowrap;
   border: 1px solid var(--rule);
   background: transparent;
   color: var(--ink);
-  font-size: 0.8125rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
   font-weight: 500;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.01em;
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
   cursor: pointer;
 }
@@ -177,6 +518,15 @@ button:hover > .link-draw::after,
 .action-btn:hover {
   border-color: var(--ink);
   background: var(--wash);
+}
+
+/* Square icon-only variant */
+.action-btn-icon {
+  flex: none;
+  justify-content: center;
+  width: 2.75rem;
+  padding: 0;
+  background: var(--surface);
 }
 
 .action-btn-primary {
@@ -234,6 +584,75 @@ button:hover > .link-draw::after,
   }
 }
 
+/* =========================================================
+ * Mobile pager: chapters side by side, each scrolling on its own
+ * ========================================================= */
+.pager {
+  position: fixed;
+  inset: 0 0 3rem;
+  display: flex;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+}
+
+.pager > .page {
+  flex: 0 0 100%;
+  height: 100%;
+  overflow: hidden auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  view-timeline: --page inline;
+}
+
+/* First page keeps the browser's pull-to-refresh */
+.pager > .page:first-child {
+  overscroll-behavior-y: auto;
+}
+
+.pager .page-body {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+}
+
+.pager > .page:not(:first-child) .page-body {
+  padding-top: 2.5rem;
+}
+
+.pager .page-body > section {
+  border-top: 0;
+}
+
+/* Neighbouring pages trail and dim while you drag (plain slide where unsupported) */
+@supports (animation-timeline: view()) {
+  .pager .page-body {
+    animation: page-depth linear both;
+    animation-timeline: --page;
+  }
+}
+
+@keyframes page-depth {
+  0% { opacity: 0.1; transform: translateX(-34%); }
+  50% { opacity: 1; transform: none; }
+  100% { opacity: 0.1; transform: translateX(34%); }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Tabs dissolve at the screen edges to hint there is more to swipe */
+@media (max-width: 639px) {
+  .tab-fade {
+    mask-image: linear-gradient(to right, transparent, #000 20px calc(100% - 32px), transparent);
+  }
+}
+
 /* Custom subtle scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
@@ -250,7 +669,7 @@ button:hover > .link-draw::after,
 }
 
 /* =========================================================
- * Opening intro curtain & staggered hero entrance animation
+ * Console boot screen: split shutters open onto a finished page
  * ========================================================= */
 .intro-boot {
   position: fixed;
@@ -259,10 +678,7 @@ button:hover > .link-draw::after,
   display: none;
   align-items: center;
   justify-content: center;
-  background-color: var(--surface);
-  clip-path: inset(0 0 0 0);
-  will-change: clip-path, opacity;
-  transition: clip-path 0.72s cubic-bezier(0.77, 0, 0.175, 1), opacity 0.25s ease;
+  pointer-events: auto;
 }
 
 html.intro-pending,
@@ -279,141 +695,197 @@ html.intro-exiting .intro-boot {
   display: flex;
 }
 
-html.intro-exiting .intro-boot {
-  clip-path: inset(0 0 100% 0);
-  pointer-events: none;
+/* Two architectural shutter panels that split apart from the exact center line */
+.intro-shutter {
+  position: fixed;
+  inset-inline: 0;
+  height: 50.5%;
+  background-color: var(--surface);
+  will-change: transform;
+  transition: transform 0.78s cubic-bezier(0.76, 0, 0.24, 1);
 }
 
-.intro-boot-inner {
-  width: min(340px, 82vw);
+.intro-shutter-top {
+  top: 0;
 }
 
-.intro-boot-word {
-  font-size: clamp(1.35rem, 4vw, 1.75rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
+.intro-shutter-bottom {
+  bottom: 0;
+}
+
+/* Razor-thin glowing seam that shoots horizontally across center before opening */
+.intro-boot-seam {
+  position: fixed;
+  inset-inline: 0;
+  top: 50%;
+  height: 1.5px;
+  background: var(--accent);
+  transform: translateY(-50%) scaleX(0);
+  transform-origin: center;
+  opacity: 0;
+  z-index: 2;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+  will-change: transform, opacity;
+}
+
+.intro-term {
+  position: relative;
+  z-index: 3;
+  width: min(600px, 90vw);
+  border: 1px solid var(--rule);
+  background: var(--surface-raised);
+  /* System monospace on purpose: a webfont swap would reflow the terminal mid-typing */
+  font-family: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+  font-size: clamp(11px, 3vw, 13.5px);
+  line-height: 1.65;
   color: var(--ink);
-  animation: intro-word-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.intro-boot-meta {
-  margin-top: 0.75rem;
+.intro-term-bar {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  font-size: 10.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--ink-3);
+  padding: 0.55rem 1rem;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink-2);
+}
+
+.intro-term-bar .led {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 0.7em;
+  background: var(--accent);
+}
+
+.intro-term-pct {
+  color: var(--accent-text);
   font-variant-numeric: tabular-nums;
 }
 
-.intro-boot-pct {
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.intro-boot-track {
-  margin-top: 0.65rem;
-  height: 1.5px;
-  width: 100%;
-  background: var(--rule);
+/* Height is reserved for the full 11-line session so nothing jumps while it prints */
+.intro-term-log {
+  box-sizing: content-box;
+  height: calc(11 * 1.65em);
+  padding: 0.9rem 1rem;
+  white-space: pre;
   overflow: hidden;
 }
 
-.intro-boot-bar {
-  height: 100%;
-  width: 100%;
+.intro-term .t-dim { color: var(--ink-3); }
+.intro-term .t-prompt { color: var(--ink-2); }
+.intro-term .t-up { color: var(--accent-text); }
+.intro-term .t-wait { color: var(--ink-3); }
+.intro-term .t-down { color: #e5484d; }
+.intro-term .t-col { display: inline-block; width: 9ch; }
+.intro-term .t-wide { width: 13ch; }
+
+.intro-term-cursor {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
   background: var(--accent);
-  transform-origin: left center;
-  transform: scaleX(0);
-  will-change: transform;
 }
 
-.intro-boot-edge {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
+.intro-term-track {
   height: 2px;
-  background: var(--accent);
-  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 55%, transparent);
+  background: var(--rule);
 }
 
-@keyframes intro-word-in {
-  from {
+.intro-term-fill {
+  height: 100%;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.25s ease-out;
+}
+
+/* Stage 1: seam draws across center while the terminal loses signal */
+html.intro-seam .intro-boot-seam {
+  opacity: 1;
+  transform: translateY(-50%) scaleX(1);
+}
+
+html.intro-seam .intro-term {
+  animation: term-off 0.28s steps(1) forwards;
+}
+
+@keyframes term-off {
+  0% { clip-path: inset(0 0 56% 0); transform: translateX(-12px); }
+  25% { clip-path: inset(48% 0 0 0); transform: translateX(16px); }
+  50% { clip-path: inset(30% 0 34% 0); transform: translateX(-6px); }
+  75%, 100% { opacity: 0; }
+}
+
+/* Stage 2: shutters split open top & bottom */
+html.intro-exiting .intro-shutter-top {
+  transform: translate3d(0, -102%, 0);
+}
+
+html.intro-exiting .intro-shutter-bottom {
+  transform: translate3d(0, 102%, 0);
+}
+
+html.intro-exiting .intro-boot-seam {
+  opacity: 0;
+}
+
+html.intro-exiting .intro-boot {
+  pointer-events: none;
+}
+
+/* Smooth mobile scroll-reveal animation */
+@media (max-width: 1023px) {
+  .m-reveal {
     opacity: 0;
-    transform: translate3d(0, 10px, 0);
+    transform: translate3d(0, 20px, 0);
+    transition:
+      opacity 0.58s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.68s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  to {
+  .m-reveal.is-visible {
     opacity: 1;
     transform: translate3d(0, 0, 0);
   }
 }
 
-/* Failsafe: auto-hide boot curtain if JS stalls */
-html.intro-pending .intro-boot {
-  animation: intro-boot-failsafe 0.4s ease 2.8s forwards;
+/* =========================================================
+ * Smooth Dark <-> Light theme transition (View Transitions + fallback)
+ * ========================================================= */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
-@keyframes intro-boot-failsafe {
-  to {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-  }
+::view-transition-old(root) {
+  z-index: 1;
 }
 
-/* Staggered entrance choreography for hero, navbar, and bottom dock */
-html.intro-pending [data-intro] {
-  opacity: 0;
-  transform: translate3d(0, 22px, 0);
+::view-transition-new(root) {
+  z-index: 2;
 }
 
-html.intro-pending [data-intro="nav"] {
-  opacity: 0;
-  transform: translate3d(0, -12px, 0);
-}
-
-html.intro-pending [data-intro="dock"] {
-  opacity: 0;
-  transform: translate3d(0, 14px, 0);
-}
-
-html.intro-pending [data-intro-plate] {
-  opacity: 0;
-  clip-path: inset(12% 0 0 0);
-  transform: scale(1.03);
-}
-
-html.intro-ready [data-intro] {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
+html.theme-transitioning,
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
   transition:
-    opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.78s cubic-bezier(0.16, 1, 0.3, 1);
-  transition-delay: var(--intro-delay, 0ms);
-}
-
-html.intro-ready [data-intro-plate] {
-  opacity: 1;
-  clip-path: inset(0% 0 0 0);
-  transform: scale(1);
-  transition:
-    opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
-    clip-path 0.85s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.95s cubic-bezier(0.16, 1, 0.3, 1);
-  transition-delay: var(--intro-delay, 180ms);
+    background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    fill 0.4s ease,
+    stroke 0.4s ease !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .intro-boot {
-    display: none !important;
-  }
-  [data-intro],
-  [data-intro-plate] {
+  .m-reveal {
     opacity: 1 !important;
     transform: none !important;
-    clip-path: none !important;
     transition: none !important;
+  }
+  .intro-boot {
+    display: none !important;
   }
 }

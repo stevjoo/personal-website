@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from "vue";
+import { ref, computed, nextTick, watch, onMounted, onBeforeUnmount } from "vue";
 import Navbar from "./components/Navbar.vue";
 import Hero from "./components/Hero.vue";
 import About from "./components/About.vue";
@@ -7,6 +7,7 @@ import Work from "./components/Work.vue";
 import Projects from "./components/Projects.vue";
 import Skills from "./components/Skills.vue";
 import Contact from "./components/Contact.vue";
+import PageTransition from "./components/PageTransition.vue";
 import { profile } from "./data/profile.js";
 
 /**
@@ -15,7 +16,7 @@ import { profile } from "./data/profile.js";
  * Each chapter rests cleanly in one full viewport while scroll smoothly transitions pages.
  */
 const CHAPTERS = [
-  { id: "top",      label: "Cover",      num: "00", start: 0.0, end: 1.0, rest: 0.0 },
+  { id: "top",      label: "Home",       num: "00", start: 0.0, end: 1.0, rest: 0.0 },
   { id: "about",    label: "About",      num: "01", start: 1.0, end: 2.0, rest: 1.5 },
   { id: "work",     label: "Work",       num: "02", start: 2.0, end: 3.0, rest: 2.5 },
   { id: "orgs",     label: "Orgs",       num: "03", start: 3.0, end: 4.0, rest: 3.5 },
@@ -31,14 +32,22 @@ const PROJECT_START = 4.35;
 const PROJECT_END = 7.85;
 
 const isDeckMode = ref(false);
+// Phones and tablets: every chapter is its own page, swiped sideways like an app.
+// Without JS or with reduced motion the same markup stays one vertical document.
+const isPager = ref(false);
+const pager = ref(null);
+const pageScrolled = ref(false);
 const targetUnit = ref(0);
 const currentUnit = ref(0);
 const mobileActiveId = ref("top");
 const mobileProgress = ref(0);
+const tabBar = ref(null);
+const transition = ref(null);
 
 let rafId = null;
 let mediaDesktop = null;
 let mediaMotion = null;
+let mobileObserver = null;
 
 function clamp(v, min = 0, max = 1) {
   return Math.min(max, Math.max(min, v));
@@ -70,6 +79,10 @@ const activeChapterId = computed(() => {
 const activeChapterMeta = computed(() =>
   CHAPTERS.find((c) => c.id === activeChapterId.value) || CHAPTERS[0]
 );
+
+function chapterFill(ch) {
+  return clamp((currentUnit.value - ch.start) / (ch.end - ch.start)).toFixed(4);
+}
 
 const projectChapterProgress = computed(() => {
   const u = currentUnit.value;
@@ -134,27 +147,6 @@ function getChapterStyle(idx) {
   };
 }
 
-/**
- * Subtle yellow hairline edge sweep during chapter wipe transitions
- */
-function getCurtainEdgeStyle() {
-  const u = currentUnit.value;
-  for (let i = 1; i < CHAPTERS.length; i++) {
-    const boundary = CHAPTERS[i].start;
-    const p = (u - (boundary - FADE)) / (FADE * 2);
-    if (p > 0.02 && p < 0.98) {
-      const e = easeOutQuint(p);
-      const yPercent = (1 - e) * 100;
-      const alpha = Math.sin(p * Math.PI);
-      return {
-        opacity: (alpha * 0.95).toFixed(3),
-        transform: `translate3d(0, ${yPercent.toFixed(2)}vh, 0)`,
-      };
-    }
-  }
-  return { opacity: 0, transform: "translate3d(0, 100vh, 0)" };
-}
-
 function getMaxScroll() {
   return Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
 }
@@ -174,6 +166,7 @@ function onScroll() {
   const maxScroll = getMaxScroll();
   const ratio = clamp(window.scrollY / maxScroll);
 
+  if (isPager.value) return;
   if (isDeckMode.value) {
     targetUnit.value = ratio * TOTAL_UNITS;
     if (!rafId) rafId = requestAnimationFrame(tick);
@@ -196,15 +189,24 @@ function updateDeckMode() {
   const reduced = mediaMotion?.matches ?? false;
   const nextMode = desktop && !reduced;
   isDeckMode.value = nextMode;
+  isPager.value = !desktop && !reduced;
 
   if (nextMode) {
+    mobileObserver?.disconnect();
     const maxScroll = getMaxScroll();
     const ratio = clamp(window.scrollY / maxScroll);
     targetUnit.value = ratio * TOTAL_UNITS;
     currentUnit.value = targetUnit.value;
   } else {
     onScroll();
+    requestAnimationFrame(() => setupMobileReveals());
   }
+}
+
+function onModeChange() {
+  const ch = activeChapterMeta.value;
+  updateDeckMode();
+  nextTick(() => jumpTo(ch));
 }
 
 function scrollToUnit(unit) {
@@ -213,20 +215,120 @@ function scrollToUnit(unit) {
   window.scrollTo({ top, behavior: "smooth" });
 }
 
-function handleNavigate(id) {
-  if (isDeckMode.value) {
-    const ch = CHAPTERS.find((c) => c.id === id);
-    if (!ch) return;
-    scrollToUnit(ch.rest);
-  } else {
-    const el = document.getElementById(id);
-    if (!el) return;
-    if (id === "top") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } else {
-      el.scrollIntoView({ behavior: "smooth" });
-    }
+const pathOf = (ch) => ch.label.toLowerCase();
+
+const pageAt = (i) => pager.value?.querySelectorAll(":scope > .page")[i];
+const activeIndex = () => CHAPTERS.findIndex((c) => c.id === mobileActiveId.value);
+
+function onPagerScroll() {
+  const el = pager.value;
+  if (!isPager.value || !el) return;
+  mobileProgress.value = clamp(el.scrollLeft / Math.max(1, el.scrollWidth - el.clientWidth));
+  const i = Math.round(el.scrollLeft / el.clientWidth);
+  mobileActiveId.value = CHAPTERS[i].id;
+  pageScrolled.value = i > 0 || pageAt(i).scrollTop > 18;
+}
+
+function slideTo(i) {
+  if (!CHAPTERS[i]) return;
+  if (i > activeIndex()) pageAt(i).scrollTop = 0;
+  pager.value.scrollTo({ left: i * pager.value.clientWidth, behavior: "smooth" });
+}
+
+// Scrolling down keeps working: a fresh pull past the end of a page moves on to the next one
+let pull = null;
+
+function onPullStart(e) {
+  const page = pageAt(activeIndex());
+  if (!isPager.value || !page || e.touches.length > 1) return (pull = null);
+  pull = {
+    x: e.touches[0].clientX,
+    y: e.touches[0].clientY,
+    atTop: page.scrollTop <= 1,
+    atEnd: page.scrollTop + page.clientHeight >= page.scrollHeight - 2,
+  };
+}
+
+function onPullEnd(e) {
+  if (!pull) return;
+  const dx = e.changedTouches[0].clientX - pull.x;
+  const dy = e.changedTouches[0].clientY - pull.y;
+  const { atTop, atEnd } = pull;
+  pull = null;
+  if (Math.abs(dy) < 70 || Math.abs(dy) < Math.abs(dx) * 2) return;
+  if (dy < 0 && atEnd) slideTo(activeIndex() + 1);
+  else if (dy > 0 && atTop) slideTo(activeIndex() - 1);
+}
+
+function jumpTo(ch) {
+  if (isPager.value) {
+    const i = CHAPTERS.indexOf(ch);
+    pageAt(i).scrollTop = 0;
+    pager.value.scrollTo({ left: i * pager.value.clientWidth, behavior: "instant" });
+    onPagerScroll();
+    return;
   }
+  if (isDeckMode.value) {
+    window.scrollTo({ top: (ch.rest / TOTAL_UNITS) * getMaxScroll(), behavior: "instant" });
+  } else {
+    // Stop slightly early: the fixed header is taller than the section padding
+    const top = ch.id === "top" ? 0 : (document.getElementById(ch.id)?.offsetTop ?? 0) - 24;
+    window.scrollTo({ top, behavior: "instant" });
+  }
+  onScroll();
+  currentUnit.value = targetUnit.value;
+}
+
+function handleNavigate(id) {
+  const ch = CHAPTERS.find((c) => c.id === id);
+  if (!ch) return;
+
+  // Already there: just settle back to the chapter's resting position
+  if (id === activeChapterId.value && isDeckMode.value) return scrollToUnit(ch.rest);
+  if (id === activeChapterId.value && isPager.value) {
+    return pageAt(activeIndex()).scrollTo({ top: 0, behavior: "smooth" });
+  }
+  if (mediaMotion?.matches || !transition.value) return jumpTo(ch);
+
+  transition.value.run(`cd /${pathOf(ch)}`, () => jumpTo(ch));
+}
+
+watch(activeChapterId, (id) => {
+  const bar = tabBar.value;
+  const tab = bar?.querySelector(`[data-tab="${id}"]`);
+  if (!tab) return;
+  bar.scrollTo({
+    left: tab.offsetLeft - (bar.clientWidth - tab.offsetWidth) / 2,
+    behavior: mediaMotion?.matches ? "instant" : "smooth",
+  });
+}, { flush: "post" });
+
+function setupMobileReveals() {
+  mobileObserver?.disconnect();
+  if (isDeckMode.value) return;
+
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const nodes = document.querySelectorAll(".m-reveal");
+  if (reduced || typeof IntersectionObserver === "undefined") {
+    nodes.forEach((el) => el.classList.add("is-visible"));
+    return;
+  }
+
+  mobileObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          mobileObserver?.unobserve(entry.target);
+        }
+      }
+    },
+    { threshold: 0.05, rootMargin: "0px 0px -24px 0px" }
+  );
+
+  nodes.forEach((el) => {
+    mobileObserver.observe(el);
+  });
 }
 
 function handleSelectProject(idx) {
@@ -235,103 +337,36 @@ function handleSelectProject(idx) {
   scrollToUnit(u);
 }
 
-function runIntroSequence() {
-  const root = document.documentElement;
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const boot = document.getElementById("intro-boot");
-
-  if (reduced || !boot) {
-    root.classList.remove("intro-pending", "intro-exiting");
-    root.classList.add("intro-ready");
-    if (boot) boot.remove();
-    return;
-  }
-
-  // Block wheel/touch/keyboard scrolling while intro curtain is active
-  const blockScroll = (e) => {
-    e.preventDefault();
-  };
-  const blockKeys = (e) => {
-    if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Space", "Home", "End"].includes(e.code)) {
-      e.preventDefault();
-    }
-  };
-  window.addEventListener("wheel", blockScroll, { passive: false });
-  window.addEventListener("touchmove", blockScroll, { passive: false });
-  window.addEventListener("keydown", blockKeys, { passive: false });
-
-  const releaseScrollLock = () => {
-    window.removeEventListener("wheel", blockScroll);
-    window.removeEventListener("touchmove", blockScroll);
-    window.removeEventListener("keydown", blockKeys);
-  };
-
-  const bar = document.getElementById("intro-boot-bar");
-  const pct = document.getElementById("intro-boot-pct");
-
-  // Smoothly sweep loading indicator 00 -> 100 over ~520ms
-  const duration = 520;
-  const start = performance.now();
-  let done = false;
-
-  const fontsPromise = document.fonts?.ready
-    ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 650))])
-    : Promise.resolve();
-
-  function step(now) {
-    const t = clamp((now - start) / duration);
-    const eased = 1 - Math.pow(1 - t, 3);
-    if (bar) bar.style.transform = `scaleX(${eased.toFixed(4)})`;
-    if (pct) pct.textContent = String(Math.round(eased * 100)).padStart(2, "0");
-
-    if (t < 1) {
-      requestAnimationFrame(step);
-    } else if (!done) {
-      done = true;
-      fontsPromise.then(() => {
-        // Trigger curtain upward wipe
-        root.classList.add("intro-exiting");
-        // Reveal Hero & Navbar with stagger right as curtain clears
-        setTimeout(() => {
-          root.classList.remove("intro-pending");
-          root.classList.add("intro-ready");
-        }, 140);
-        // Release scroll lock & clean up overlay node once wipe completes
-        setTimeout(() => {
-          root.classList.remove("intro-exiting");
-          releaseScrollLock();
-          boot.remove();
-        }, 880);
-      });
-    }
-  }
-
-  requestAnimationFrame(step);
-}
-
 onMounted(() => {
   mediaDesktop = window.matchMedia("(min-width: 1024px)");
   mediaMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   updateDeckMode();
 
-  // Wait one frame for layout height calculation
-  requestAnimationFrame(() => {
-    onScroll();
+  // Once the final (deck or stacked) layout is in the DOM, snap to the current scroll
+  // position and tell the boot screen in Layout.astro that the page behind it is complete.
+  nextTick(() => {
+    requestAnimationFrame(() => {
+      const linked = CHAPTERS.find((c) => `#${c.id}` === window.location.hash);
+      if (linked) jumpTo(linked);
+      onScroll();
+      currentUnit.value = targetUnit.value;
+      setupMobileReveals();
+      requestAnimationFrame(() => document.dispatchEvent(new Event("app:ready")));
+    });
   });
 
-  runIntroSequence();
-
-  mediaDesktop.addEventListener("change", updateDeckMode);
-  mediaMotion.addEventListener("change", updateDeckMode);
+  mediaDesktop.addEventListener("change", onModeChange);
+  mediaMotion.addEventListener("change", onModeChange);
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onScroll, { passive: true });
 });
 
 onBeforeUnmount(() => {
   if (rafId) cancelAnimationFrame(rafId);
-  mediaDesktop?.removeEventListener("change", updateDeckMode);
-  mediaMotion?.removeEventListener("change", updateDeckMode);
+  mobileObserver?.disconnect();
+  mediaDesktop?.removeEventListener("change", onModeChange);
+  mediaMotion?.removeEventListener("change", onModeChange);
   window.removeEventListener("scroll", onScroll);
   window.removeEventListener("resize", onScroll);
 });
@@ -340,7 +375,8 @@ onBeforeUnmount(() => {
 <template>
   <div class="min-h-screen bg-surface text-ink">
     <!-- Minimal top brand bar (name + theme toggle only) -->
-    <Navbar @navigate="handleNavigate" />
+    <Navbar :path="pathOf(activeChapterMeta)" :solid="isPager && pageScrolled" @navigate="handleNavigate" />
+    <PageTransition ref="transition" />
 
     <!-- DESKTOP: Scroll-driven pinned page-progression stage with IN-FLOW bottom dock (zero overlap!) -->
     <main v-if="isDeckMode" class="relative">
@@ -351,13 +387,6 @@ onBeforeUnmount(() => {
         <div class="sticky top-0 flex h-[100dvh] w-full flex-col overflow-hidden bg-surface">
           <!-- Slide viewport area: strictly occupies all space ABOVE the bottom progress bar -->
           <div class="relative flex-1 min-h-0 w-full overflow-hidden">
-            <!-- Subtle sweeping yellow hairline edge synced with page curtain wipes -->
-            <div
-              aria-hidden="true"
-              class="pointer-events-none absolute inset-x-0 top-0 z-50 h-[1.5px] bg-accent shadow-[0_0_16px_color-mix(in_srgb,var(--accent)_55%,transparent)] will-change-transform"
-              :style="getCurtainEdgeStyle()"
-            ></div>
-
             <!-- Slide 00: Cover / Hero -->
             <div
               class="absolute inset-0 overflow-y-auto will-change-transform origin-center"
@@ -369,6 +398,7 @@ onBeforeUnmount(() => {
             <!-- Slide 01: About -->
             <div
               class="absolute inset-0 overflow-y-auto will-change-transform origin-center"
+              :class="{ 'is-active': activeChapterId === 'about' }"
               :style="getChapterStyle(1)"
             >
               <About />
@@ -377,6 +407,7 @@ onBeforeUnmount(() => {
             <!-- Slide 02: Work Experience -->
             <div
               class="absolute inset-0 overflow-y-auto will-change-transform origin-center"
+              :class="{ 'is-active': activeChapterId === 'work' }"
               :style="getChapterStyle(2)"
             >
               <Work mode="work" />
@@ -385,6 +416,7 @@ onBeforeUnmount(() => {
             <!-- Slide 03: Organizations & Events (2-col with vertical right hairline) -->
             <div
               class="absolute inset-0 overflow-y-auto will-change-transform origin-center"
+              :class="{ 'is-active': activeChapterId === 'orgs' }"
               :style="getChapterStyle(3)"
             >
               <Work mode="orgs" />
@@ -393,12 +425,12 @@ onBeforeUnmount(() => {
             <!-- Slide 04: Projects Deck (01 -> 07 driven by scroll!) -->
             <div
               class="absolute inset-0 overflow-y-auto will-change-transform origin-center"
+              :class="{ 'is-active': activeChapterId === 'projects' }"
               :style="getChapterStyle(4)"
             >
               <Projects
                 :deck-mode="true"
                 :active-index="activeProjectIndex"
-                :chapter-progress="projectChapterProgress"
                 @select-project="handleSelectProject"
               />
             </div>
@@ -406,6 +438,7 @@ onBeforeUnmount(() => {
             <!-- Slide 05: Toolkit -->
             <div
               class="absolute inset-0 overflow-y-auto will-change-transform origin-center"
+              :class="{ 'is-active': activeChapterId === 'skills' }"
               :style="getChapterStyle(5)"
             >
               <Skills />
@@ -414,6 +447,7 @@ onBeforeUnmount(() => {
             <!-- Slide 06: Contact & Footer -->
             <div
               class="absolute inset-0 overflow-y-auto will-change-transform origin-center"
+              :class="{ 'is-active': activeChapterId === 'contact' }"
               :style="getChapterStyle(6)"
             >
               <Contact @navigate="handleNavigate" />
@@ -423,81 +457,101 @@ onBeforeUnmount(() => {
           <!-- In-flow bottom navigation & progress dock — can never overlap slide content -->
           <aside
             aria-label="Reading progress and chapters"
-            data-intro="dock"
-            style="--intro-delay: 440ms"
-            class="shrink-0 relative z-50 border-t border-rule bg-surface"
+            class="shrink-0 relative z-50 bg-surface"
           >
-            <div class="mx-auto flex h-10 w-full max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-12">
-              <nav aria-label="Chapters" class="flex items-center gap-5 overflow-x-auto">
-                <button
-                  v-for="ch in CHAPTERS"
-                  :key="ch.id"
-                  type="button"
-                  @click="handleNavigate(ch.id)"
-                  class="inline-flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.06em] transition-colors cursor-pointer whitespace-nowrap"
-                  :class="activeChapterId === ch.id ? 'text-accent font-semibold' : 'text-ink-3 hover:text-ink'"
-                >
-                  <span class="tnum">{{ ch.num }}</span>
-                  <span>{{ ch.label }}</span>
-                </button>
-              </nav>
-
-              <div class="flex items-center gap-3 font-mono text-[10.5px] tracking-[0.06em] text-ink-3 tnum shrink-0">
-                <span>{{ Math.round(overallProgress * 100) }}%</span>
-                <span aria-hidden="true" class="text-rule">/</span>
-                <span>
-                  <span class="text-ink font-medium">{{ activeChapterMeta.num }}</span> — 06
+            <!-- Navigation and progress are one element: each chapter owns a segment that fills as you scroll -->
+            <nav aria-label="Chapters" class="mx-auto grid w-full max-w-[1440px] grid-cols-7 gap-1.5 px-5 sm:px-8 lg:px-12">
+              <a
+                v-for="ch in CHAPTERS"
+                :key="ch.id"
+                :href="`#${ch.id}`"
+                @click.prevent="handleNavigate(ch.id)"
+                :aria-current="activeChapterId === ch.id ? 'true' : undefined"
+                class="group flex h-12 flex-col"
+              >
+                <span aria-hidden="true" class="block h-[2px] w-full bg-rule transition-colors group-hover:bg-ink-3">
+                  <span
+                    class="block h-full origin-left bg-accent"
+                    :style="{ transform: `scaleX(${chapterFill(ch)})` }"
+                  ></span>
                 </span>
-              </div>
-            </div>
-
-            <div aria-hidden="true" class="h-[2px] w-full bg-rule/50">
-              <div
-                class="h-full bg-accent origin-left will-change-transform"
-                :style="{ transform: `scaleX(${Math.min(1, Math.max(0, overallProgress))})` }"
-              ></div>
-            </div>
+                <span
+                  class="flex flex-1 items-center font-mono text-[12px] transition-colors"
+                  :class="activeChapterId === ch.id ? 'text-ink font-semibold' : 'text-ink-3 group-hover:text-ink'"
+                >
+                  <span :class="{ 'tab-typed': activeChapterId === ch.id }" :style="{ '--n': pathOf(ch).length + 1 }"><span aria-hidden="true" :class="activeChapterId === ch.id ? 'text-accent' : ''">/</span>{{ pathOf(ch) }}</span>
+                  <span
+                    v-if="activeChapterId === ch.id"
+                    aria-hidden="true"
+                    class="tab-cursor blink-cursor ml-1 h-[1.1em] w-[0.55em] bg-accent"
+                    :style="{ '--n': pathOf(ch).length + 1 }"
+                  ></span>
+                </span>
+              </a>
+            </nav>
           </aside>
         </div>
       </div>
     </main>
 
-    <!-- MOBILE / REDUCED-MOTION: Clean vertical editorial flow with bottom clearance -->
+    <!-- MOBILE: swipeable pages | REDUCED-MOTION / NO JS: one vertical document -->
     <template v-else>
-      <main class="pb-16">
-        <Hero @navigate="handleNavigate" />
-        <About />
-        <Work mode="all" />
-        <Projects :deck-mode="false" />
-        <Skills />
-        <Contact @navigate="handleNavigate" />
-      </main>
-
-      <!-- Fixed compact bottom progress bar on mobile -->
-      <aside
-        aria-label="Reading progress"
-        data-intro="dock"
-        style="--intro-delay: 440ms"
-        class="fixed inset-x-0 bottom-0 z-50 border-t border-rule bg-surface/95 backdrop-blur-md"
+      <main
+        ref="pager"
+        :class="isPager ? 'pager no-scrollbar' : 'pb-12'"
+        @scroll.passive="onPagerScroll"
+        @touchstart.passive="onPullStart"
+        @touchend.passive="onPullEnd"
       >
-        <div class="mx-auto flex h-10 w-full items-center justify-between gap-4 px-5 sm:px-8">
-          <span class="font-mono text-[10.5px] uppercase tracking-[0.06em] text-ink-2">
-            <span class="text-accent tnum">{{ activeChapterMeta.num }}</span> · {{ activeChapterMeta.label }}
-          </span>
-          <div class="flex items-center gap-3 font-mono text-[10.5px] tracking-[0.06em] text-ink-3 tnum shrink-0">
-            <span>{{ Math.round(overallProgress * 100) }}%</span>
-            <span aria-hidden="true" class="text-rule">/</span>
-            <span>
-              <span class="text-ink font-medium">{{ activeChapterMeta.num }}</span> — 06
-            </span>
+        <div v-for="(ch, i) in CHAPTERS" :key="ch.id" class="page no-scrollbar" @scroll.passive="onPagerScroll">
+          <div class="page-body">
+            <Hero v-if="ch.id === 'top'" @navigate="handleNavigate" />
+            <About v-else-if="ch.id === 'about'" />
+            <Work v-else-if="ch.id === 'work'" mode="work" stacked />
+            <Work v-else-if="ch.id === 'orgs'" mode="orgs" stacked />
+            <Projects v-else-if="ch.id === 'projects'" :deck-mode="false" />
+            <Skills v-else-if="ch.id === 'skills'" />
+            <Contact v-else @navigate="handleNavigate" />
+
+            <button
+              v-if="isPager && CHAPTERS[i + 1]"
+              type="button"
+              class="mt-auto flex h-16 w-full shrink-0 items-center justify-between border-t border-rule px-5 font-mono text-[13px] text-ink-2 sm:px-8"
+              @click="slideTo(i + 1)"
+            >
+              <span><span class="text-ink-3">next:</span> <span class="text-accent">/</span>{{ pathOf(CHAPTERS[i + 1]) }}</span>
+              <span aria-hidden="true" class="text-accent">→</span>
+            </button>
           </div>
         </div>
-        <div aria-hidden="true" class="h-[2px] w-full bg-rule/50">
-          <div
-            class="h-full bg-accent origin-left will-change-transform"
-            :style="{ transform: `scaleX(${Math.min(1, Math.max(0, overallProgress))})` }"
-          ></div>
+      </main>
+
+      <!-- Same path tabs as the desktop dock; the active one keeps itself centred -->
+      <aside
+        aria-label="Reading progress and chapters"
+        class="fixed inset-x-0 bottom-0 z-50 h-12 bg-surface"
+      >
+        <div aria-hidden="true" class="absolute inset-x-0 top-0 h-[2px] bg-rule">
+          <div class="h-full origin-left bg-accent" :style="{ transform: `scaleX(${overallProgress})` }"></div>
         </div>
+        <nav
+          ref="tabBar"
+          aria-label="Chapters"
+          class="no-scrollbar tab-fade relative flex h-full overflow-x-auto overscroll-x-contain px-2 sm:justify-center"
+        >
+          <a
+            v-for="ch in CHAPTERS"
+            :key="ch.id"
+            :href="`#${ch.id}`"
+            :data-tab="ch.id"
+            @click.prevent="handleNavigate(ch.id)"
+            :aria-current="activeChapterId === ch.id ? 'true' : undefined"
+            class="flex h-full shrink-0 items-center px-3 font-mono text-[13px] transition-colors"
+            :class="activeChapterId === ch.id ? 'text-ink font-semibold' : 'text-ink-3'"
+          >
+            <span :class="{ 'tab-typed': activeChapterId === ch.id }" :style="{ '--n': pathOf(ch).length + 1 }"><span aria-hidden="true" :class="activeChapterId === ch.id ? 'text-accent' : ''">/</span>{{ pathOf(ch) }}</span>
+          </a>
+        </nav>
       </aside>
     </template>
   </div>

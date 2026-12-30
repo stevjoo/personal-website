@@ -14,6 +14,8 @@ import {
   IconArrowRight,
 } from "@tabler/icons-vue";
 import { profile } from "../data/profile.js";
+import { vGlitch } from "../directives/glitch.js";
+import ProjectCarousel from "./ProjectCarousel.vue";
 
 const props = defineProps({
   deckMode: {
@@ -21,11 +23,6 @@ const props = defineProps({
     default: false,
   },
   activeIndex: {
-    type: Number,
-    default: 0,
-  },
-  /** Normalized progress within the projects chapter (0..1) */
-  chapterProgress: {
     type: Number,
     default: 0,
   },
@@ -76,8 +73,9 @@ function select(idx) {
             <span>Selected Work</span>
           </p>
           <h2
+            v-glitch:scan
             id="projects-heading-deck"
-            class="mt-2 font-wide text-[clamp(1.75rem,1.1rem+2vw,2.85rem)] font-extrabold leading-[0.95] tracking-[-0.035em] text-ink"
+            class="glitch-head mt-2 font-wide text-[clamp(1.75rem,1.1rem+2vw,2.85rem)] font-extrabold leading-[0.95] tracking-[-0.035em] text-ink"
           >
             Projects<span class="text-accent">.</span>
           </h2>
@@ -148,7 +146,7 @@ function select(idx) {
                   >
                     {{ currentProject.num }}
                   </span>
-                  <h3 class="font-wide text-[clamp(1.85rem,1.2rem+2.2vw,3.1rem)] font-extrabold leading-[0.98] tracking-[-0.03em] text-ink">
+                  <h3 v-glitch:decode class="font-wide text-[clamp(1.85rem,1.2rem+2.2vw,3.1rem)] font-extrabold leading-[0.98] tracking-[-0.03em] text-ink">
                     {{ currentProject.name }}
                   </h3>
                 </div>
@@ -217,22 +215,15 @@ function select(idx) {
         </Transition>
       </div>
 
-      <!-- Bottom interactive index bar + live progress rule -->
+      <!-- Project index (progress lives in the chapter navbar, so no second bar here) -->
       <div class="border-t border-rule pt-4">
-        <div class="relative h-px bg-rule mb-3 -mt-[17px]">
-          <div
-            class="absolute inset-y-[-0.5px] left-0 bg-accent origin-left will-change-transform"
-            :style="{ width: '100%', transform: `scaleX(${Math.min(1, Math.max(0, chapterProgress))})` }"
-          ></div>
-        </div>
-
-        <nav aria-label="Project index" class="grid grid-cols-7 gap-2">
+        <nav aria-label="Project index" class="flex justify-between gap-5">
           <button
             v-for="(proj, idx) in profile.projects"
             :key="proj.num"
             type="button"
             @click="select(idx)"
-            class="group text-left py-1.5 transition-colors cursor-pointer"
+            class="group min-w-0 text-left py-1.5 transition-colors cursor-pointer"
           >
             <span
               class="block font-mono text-[10.5px] tnum transition-colors"
@@ -252,83 +243,29 @@ function select(idx) {
     </div>
   </section>
 
-  <!-- MOBILE / REDUCED-MOTION STACKED VIEW: crisp editorial ruled list -->
+  <!-- MOBILE / REDUCED-MOTION: swipeable project cards -->
   <section
     v-else
     id="projects"
     aria-labelledby="projects-heading-mobile"
-    class="py-20 border-t border-rule bg-surface"
+    class="py-14 border-t border-rule bg-surface"
   >
     <div class="mx-auto w-full max-w-[1440px] px-5 sm:px-8">
-      <div class="border-b border-rule pb-5 mb-8">
+      <div class="m-reveal border-b border-rule pb-4 mb-6">
         <p class="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-2 flex items-center gap-2.5">
           <span class="text-accent tnum">04</span>
           <span>Selected Work</span>
         </p>
         <h2
+          v-glitch:scan
           id="projects-heading-mobile"
-          class="mt-3 font-wide text-[clamp(2rem,1.2rem+3vw,3.4rem)] font-extrabold leading-[0.95] tracking-[-0.035em] text-ink"
+          class="glitch-head mt-2.5 font-wide text-[clamp(1.85rem,1.2rem+3vw,3.2rem)] font-extrabold leading-[0.95] tracking-[-0.035em] text-ink"
         >
           Projects<span class="text-accent">.</span>
         </h2>
       </div>
 
-      <div class="divide-y divide-rule border-b border-rule">
-        <article
-          v-for="project in profile.projects"
-          :key="project.num"
-          class="py-8"
-        >
-          <div class="flex items-center justify-between gap-3 font-mono text-[11px] text-ink-3">
-            <span class="inline-flex items-center gap-1.5 text-accent">
-              <component :is="getIcon(project.icon)" class="w-3.5 h-3.5" stroke="1.75" />
-              <span>{{ project.num }} · {{ project.glyph }}</span>
-            </span>
-            <span v-if="project.date" class="tnum text-ink-3">{{ project.date }}</span>
-          </div>
-
-          <h3 class="mt-2 font-wide text-2xl font-extrabold tracking-[-0.025em] text-ink">
-            {{ project.name }}
-          </h3>
-
-          <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-ink-3">
-            <template v-for="(tag, tIdx) in project.tags" :key="tag">
-              <span>{{ tag }}</span>
-              <span v-if="tIdx < project.tags.length - 1" class="text-accent">·</span>
-            </template>
-          </div>
-
-          <ul class="mt-4 space-y-2 text-[14px] leading-[1.6] text-ink-2">
-            <li v-for="(bullet, bIdx) in project.bullets" :key="bIdx" class="flex gap-2.5">
-              <span class="text-accent select-none">—</span>
-              <span>{{ bullet }}</span>
-            </li>
-          </ul>
-
-          <div class="mt-5 flex flex-wrap items-center gap-4">
-            <a
-              v-if="project.link"
-              :href="project.link"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex items-center gap-1 text-[13.5px] font-medium text-ink hover:text-accent transition-colors"
-            >
-              <span class="link-draw">{{ project.linkLabel }}</span>
-              <IconArrowUpRight class="w-3.5 h-3.5" stroke="2" />
-            </a>
-            <a
-              v-if="project.repo"
-              :href="project.repo"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex items-center gap-1 text-[13.5px] text-ink-2 hover:text-ink transition-colors"
-            >
-              <IconBrandGithub class="w-3.5 h-3.5" stroke="1.75" />
-              <span class="link-draw">Source</span>
-            </a>
-          </div>
-        </article>
-      </div>
+      <ProjectCarousel />
     </div>
   </section>
 </template>
