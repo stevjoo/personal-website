@@ -22,7 +22,7 @@ defineProps({
     id="work"
     aria-labelledby="work-exp-heading"
     class="relative flex flex-col justify-center bg-surface"
-    :class="mode === 'work' ? 'h-[100dvh] pt-16 pb-10' : 'py-20 pt-24 border-t border-rule'"
+    :class="mode === 'work' ? 'h-full pt-16' : 'py-20 pt-24 border-t border-rule'"
   >
     <div class="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12">
       <!-- Header -->
@@ -93,7 +93,7 @@ defineProps({
     id="orgs"
     aria-labelledby="orgs-heading"
     class="relative flex flex-col justify-center bg-surface"
-    :class="mode === 'orgs' ? 'h-[100dvh] pt-16 pb-10' : 'py-20 border-t border-rule'"
+    :class="mode === 'orgs' ? 'h-full pt-16' : 'py-20 border-t border-rule'"
   >
     <div class="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12">
       <!-- Header -->

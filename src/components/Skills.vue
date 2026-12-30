@@ -17,7 +17,7 @@ function getIcon(name) {
   <section
     id="skills"
     aria-labelledby="toolkit-heading"
-    class="relative flex min-h-[100dvh] lg:h-[100dvh] flex-col justify-center pt-16 lg:pb-10 bg-surface"
+    class="relative flex min-h-[100dvh] lg:min-h-0 lg:h-full flex-col justify-center pt-16 bg-surface"
   >
     <div class="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12 py-12 lg:py-0">
       <!-- Header -->

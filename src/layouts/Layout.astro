@@ -96,7 +96,7 @@ const { title } = Astro.props;
             rel="stylesheet"
         />
 
-        <!-- Initialize theme early to prevent flash (defaults to dark like reference vibe) -->
+        <!-- Initialize theme & intro state early to prevent flash (defaults to dark) -->
         <script is:inline>
             try {
                 const stored = localStorage.getItem('theme');
@@ -108,10 +108,34 @@ const { title } = Astro.props;
                     root.classList.add('dark');
                     root.style.colorScheme = 'dark';
                 }
+                if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    root.classList.add('intro-pending');
+                    // Failsafe: guarantee scroll unlocks even if hydration fails
+                    setTimeout(function () {
+                        root.classList.remove('intro-pending', 'intro-exiting');
+                        root.classList.add('intro-ready');
+                    }, 3000);
+                }
             } catch (e) {}
         </script>
     </head>
     <body class="antialiased overflow-x-clip">
+        <!-- Pre-hydration intro curtain: instant clean first paint before Vue mounts -->
+        <div id="intro-boot" class="intro-boot" aria-hidden="true">
+            <div class="intro-boot-inner">
+                <div class="intro-boot-word font-wide">
+                    Steven Jonathan<span class="text-accent">.</span>
+                </div>
+                <div class="intro-boot-meta font-mono">
+                    <span>Network &amp; Security</span>
+                    <span class="intro-boot-pct" id="intro-boot-pct">00</span>
+                </div>
+                <div class="intro-boot-track">
+                    <div class="intro-boot-bar" id="intro-boot-bar"></div>
+                </div>
+            </div>
+            <div class="intro-boot-edge"></div>
+        </div>
         <slot />
     </body>
 </html>
