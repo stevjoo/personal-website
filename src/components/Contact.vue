@@ -5,7 +5,6 @@ import {
   IconBrandLinkedin,
   IconBrandGithub,
   IconBrandInstagram,
-  IconFileText,
   IconArrowUpRight,
   IconArrowUp,
 } from "@tabler/icons-vue";
@@ -17,14 +16,12 @@ const linkedIn = profile.links.find((l) => l.label === "LinkedIn");
 const gitHub = profile.links.find((l) => l.label === "GitHub");
 const instagram = profile.links.find((l) => l.label === "Instagram");
 const whatsApp = profile.links.find((l) => l.label === "WhatsApp");
-const cv = profile.links.find((l) => l.label === "CV");
 
 const socialRows = [
   linkedIn && { ...linkedIn, icon: IconBrandLinkedin },
   gitHub && { ...gitHub, icon: IconBrandGithub },
   instagram && { ...instagram, icon: IconBrandInstagram },
   whatsApp && { ...whatsApp, icon: IconBrandWhatsapp },
-  cv && { label: "CV", href: cv.href, display: "CV.pdf", icon: IconFileText },
 ].filter(Boolean);
 </script>
 
@@ -32,7 +29,7 @@ const socialRows = [
   <section
     id="contact"
     aria-labelledby="contact-heading"
-    class="relative flex min-h-[100dvh] lg:h-[100dvh] flex-col justify-between pt-16 lg:pb-10 bg-surface"
+    class="relative flex min-h-[100dvh] lg:min-h-0 lg:h-full flex-col justify-between pt-16 bg-surface"
   >
     <div class="mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-between px-5 sm:px-8 lg:px-12 py-12 lg:py-8">
       <!-- Top chapter eyebrow -->

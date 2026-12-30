@@ -65,7 +65,7 @@ function select(idx) {
     v-if="deckMode"
     id="projects"
     aria-labelledby="projects-heading-deck"
-    class="relative flex h-[100dvh] flex-col justify-between pt-16 pb-10 bg-surface"
+    class="relative flex h-full flex-col justify-between pt-16 bg-surface"
   >
     <div class="mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-between px-5 sm:px-8 lg:px-12 py-6 lg:py-8">
       <!-- Top bar -->

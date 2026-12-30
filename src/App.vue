@@ -235,6 +235,80 @@ function handleSelectProject(idx) {
   scrollToUnit(u);
 }
 
+function runIntroSequence() {
+  const root = document.documentElement;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const boot = document.getElementById("intro-boot");
+
+  if (reduced || !boot) {
+    root.classList.remove("intro-pending", "intro-exiting");
+    root.classList.add("intro-ready");
+    if (boot) boot.remove();
+    return;
+  }
+
+  // Block wheel/touch/keyboard scrolling while intro curtain is active
+  const blockScroll = (e) => {
+    e.preventDefault();
+  };
+  const blockKeys = (e) => {
+    if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Space", "Home", "End"].includes(e.code)) {
+      e.preventDefault();
+    }
+  };
+  window.addEventListener("wheel", blockScroll, { passive: false });
+  window.addEventListener("touchmove", blockScroll, { passive: false });
+  window.addEventListener("keydown", blockKeys, { passive: false });
+
+  const releaseScrollLock = () => {
+    window.removeEventListener("wheel", blockScroll);
+    window.removeEventListener("touchmove", blockScroll);
+    window.removeEventListener("keydown", blockKeys);
+  };
+
+  const bar = document.getElementById("intro-boot-bar");
+  const pct = document.getElementById("intro-boot-pct");
+
+  // Smoothly sweep loading indicator 00 -> 100 over ~520ms
+  const duration = 520;
+  const start = performance.now();
+  let done = false;
+
+  const fontsPromise = document.fonts?.ready
+    ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 650))])
+    : Promise.resolve();
+
+  function step(now) {
+    const t = clamp((now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    if (bar) bar.style.transform = `scaleX(${eased.toFixed(4)})`;
+    if (pct) pct.textContent = String(Math.round(eased * 100)).padStart(2, "0");
+
+    if (t < 1) {
+      requestAnimationFrame(step);
+    } else if (!done) {
+      done = true;
+      fontsPromise.then(() => {
+        // Trigger curtain upward wipe
+        root.classList.add("intro-exiting");
+        // Reveal Hero & Navbar with stagger right as curtain clears
+        setTimeout(() => {
+          root.classList.remove("intro-pending");
+          root.classList.add("intro-ready");
+        }, 140);
+        // Release scroll lock & clean up overlay node once wipe completes
+        setTimeout(() => {
+          root.classList.remove("intro-exiting");
+          releaseScrollLock();
+          boot.remove();
+        }, 880);
+      });
+    }
+  }
+
+  requestAnimationFrame(step);
+}
+
 onMounted(() => {
   mediaDesktop = window.matchMedia("(min-width: 1024px)");
   mediaMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -245,6 +319,8 @@ onMounted(() => {
   requestAnimationFrame(() => {
     onScroll();
   });
+
+  runIntroSequence();
 
   mediaDesktop.addEventListener("change", updateDeckMode);
   mediaMotion.addEventListener("change", updateDeckMode);
@@ -263,144 +339,166 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="min-h-screen bg-surface text-ink">
-    <!-- Minimal editorial navbar with theme switch -->
-    <Navbar
-      :active-chapter="activeChapterId"
-      @navigate="handleNavigate"
-    />
+    <!-- Minimal top brand bar (name + theme toggle only) -->
+    <Navbar @navigate="handleNavigate" />
 
-    <!-- Anti-mainstream fixed BOTTOM progress dock & continuous bar -->
-    <aside
-      aria-label="Reading progress and chapters"
-      class="fixed inset-x-0 bottom-0 z-50 border-t border-rule bg-surface/92 backdrop-blur-md"
-    >
-      <!-- Full-width razor-thin progress line along the very bottom edge -->
-      <div class="mx-auto flex h-9 w-full max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-12">
-        <!-- Desktop clickable chapter progression strip -->
-        <nav aria-label="Chapters" class="hidden md:flex items-center gap-5 overflow-x-auto">
-          <button
-            v-for="ch in CHAPTERS"
-            :key="ch.id"
-            type="button"
-            @click="handleNavigate(ch.id)"
-            class="inline-flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.06em] transition-colors cursor-pointer whitespace-nowrap"
-            :class="activeChapterId === ch.id ? 'text-accent font-semibold' : 'text-ink-3 hover:text-ink'"
-          >
-            <span class="tnum">{{ ch.num }}</span>
-            <span>{{ ch.label }}</span>
-          </button>
-        </nav>
-
-        <!-- Mobile current chapter label -->
-        <span class="md:hidden font-mono text-[10.5px] uppercase tracking-[0.06em] text-ink-2">
-          <span class="text-accent tnum">{{ activeChapterMeta.num }}</span> · {{ activeChapterMeta.label }}
-        </span>
-
-        <!-- Right-side percentage & page ratio -->
-        <div class="flex items-center gap-3 font-mono text-[10.5px] tracking-[0.06em] text-ink-3 tnum shrink-0">
-          <span>{{ Math.round(overallProgress * 100) }}%</span>
-          <span aria-hidden="true" class="text-rule">/</span>
-          <span>
-            <span class="text-ink font-medium">{{ activeChapterMeta.num }}</span> — 06
-          </span>
-        </div>
-      </div>
-
-      <!-- Continuous bottom-edge progress fill -->
-      <div aria-hidden="true" class="h-[2px] w-full bg-rule/50">
-        <div
-          class="h-full bg-accent origin-left will-change-transform"
-          :style="{ transform: `scaleX(${Math.min(1, Math.max(0, overallProgress))})` }"
-        ></div>
-      </div>
-    </aside>
-
-    <!-- DESKTOP: Scroll-driven pinned page-progression stage -->
+    <!-- DESKTOP: Scroll-driven pinned page-progression stage with IN-FLOW bottom dock (zero overlap!) -->
     <main v-if="isDeckMode" class="relative">
       <div
         class="relative w-full"
         :style="{ height: `${(TOTAL_UNITS + 1) * 100}vh` }"
       >
-        <div class="sticky top-0 h-[100dvh] w-full overflow-hidden bg-surface">
-          <!-- Subtle sweeping yellow hairline edge synced with page curtain wipes -->
-          <div
-            aria-hidden="true"
-            class="pointer-events-none absolute inset-x-0 top-0 z-50 h-[1.5px] bg-accent shadow-[0_0_16px_color-mix(in_srgb,var(--accent)_55%,transparent)] will-change-transform"
-            :style="getCurtainEdgeStyle()"
-          ></div>
+        <div class="sticky top-0 flex h-[100dvh] w-full flex-col overflow-hidden bg-surface">
+          <!-- Slide viewport area: strictly occupies all space ABOVE the bottom progress bar -->
+          <div class="relative flex-1 min-h-0 w-full overflow-hidden">
+            <!-- Subtle sweeping yellow hairline edge synced with page curtain wipes -->
+            <div
+              aria-hidden="true"
+              class="pointer-events-none absolute inset-x-0 top-0 z-50 h-[1.5px] bg-accent shadow-[0_0_16px_color-mix(in_srgb,var(--accent)_55%,transparent)] will-change-transform"
+              :style="getCurtainEdgeStyle()"
+            ></div>
 
-          <!-- Slide 00: Cover / Hero -->
-          <div
-            class="absolute inset-0 will-change-transform origin-center"
-            :style="getChapterStyle(0)"
-          >
-            <Hero @navigate="handleNavigate" />
+            <!-- Slide 00: Cover / Hero -->
+            <div
+              class="absolute inset-0 overflow-y-auto will-change-transform origin-center"
+              :style="getChapterStyle(0)"
+            >
+              <Hero @navigate="handleNavigate" />
+            </div>
+
+            <!-- Slide 01: About -->
+            <div
+              class="absolute inset-0 overflow-y-auto will-change-transform origin-center"
+              :style="getChapterStyle(1)"
+            >
+              <About />
+            </div>
+
+            <!-- Slide 02: Work Experience -->
+            <div
+              class="absolute inset-0 overflow-y-auto will-change-transform origin-center"
+              :style="getChapterStyle(2)"
+            >
+              <Work mode="work" />
+            </div>
+
+            <!-- Slide 03: Organizations & Events (2-col with vertical right hairline) -->
+            <div
+              class="absolute inset-0 overflow-y-auto will-change-transform origin-center"
+              :style="getChapterStyle(3)"
+            >
+              <Work mode="orgs" />
+            </div>
+
+            <!-- Slide 04: Projects Deck (01 -> 07 driven by scroll!) -->
+            <div
+              class="absolute inset-0 overflow-y-auto will-change-transform origin-center"
+              :style="getChapterStyle(4)"
+            >
+              <Projects
+                :deck-mode="true"
+                :active-index="activeProjectIndex"
+                :chapter-progress="projectChapterProgress"
+                @select-project="handleSelectProject"
+              />
+            </div>
+
+            <!-- Slide 05: Toolkit -->
+            <div
+              class="absolute inset-0 overflow-y-auto will-change-transform origin-center"
+              :style="getChapterStyle(5)"
+            >
+              <Skills />
+            </div>
+
+            <!-- Slide 06: Contact & Footer -->
+            <div
+              class="absolute inset-0 overflow-y-auto will-change-transform origin-center"
+              :style="getChapterStyle(6)"
+            >
+              <Contact @navigate="handleNavigate" />
+            </div>
           </div>
 
-          <!-- Slide 01: About -->
-          <div
-            class="absolute inset-0 will-change-transform origin-center"
-            :style="getChapterStyle(1)"
+          <!-- In-flow bottom navigation & progress dock — can never overlap slide content -->
+          <aside
+            aria-label="Reading progress and chapters"
+            data-intro="dock"
+            style="--intro-delay: 440ms"
+            class="shrink-0 relative z-50 border-t border-rule bg-surface"
           >
-            <About />
-          </div>
+            <div class="mx-auto flex h-10 w-full max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-12">
+              <nav aria-label="Chapters" class="flex items-center gap-5 overflow-x-auto">
+                <button
+                  v-for="ch in CHAPTERS"
+                  :key="ch.id"
+                  type="button"
+                  @click="handleNavigate(ch.id)"
+                  class="inline-flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.06em] transition-colors cursor-pointer whitespace-nowrap"
+                  :class="activeChapterId === ch.id ? 'text-accent font-semibold' : 'text-ink-3 hover:text-ink'"
+                >
+                  <span class="tnum">{{ ch.num }}</span>
+                  <span>{{ ch.label }}</span>
+                </button>
+              </nav>
 
-          <!-- Slide 02: Work Experience -->
-          <div
-            class="absolute inset-0 will-change-transform origin-center"
-            :style="getChapterStyle(2)"
-          >
-            <Work mode="work" />
-          </div>
+              <div class="flex items-center gap-3 font-mono text-[10.5px] tracking-[0.06em] text-ink-3 tnum shrink-0">
+                <span>{{ Math.round(overallProgress * 100) }}%</span>
+                <span aria-hidden="true" class="text-rule">/</span>
+                <span>
+                  <span class="text-ink font-medium">{{ activeChapterMeta.num }}</span> — 06
+                </span>
+              </div>
+            </div>
 
-          <!-- Slide 03: Organizations & Events (2-col with vertical right hairline) -->
-          <div
-            class="absolute inset-0 will-change-transform origin-center"
-            :style="getChapterStyle(3)"
-          >
-            <Work mode="orgs" />
-          </div>
-
-          <!-- Slide 04: Projects Deck (01 -> 07 driven by scroll!) -->
-          <div
-            class="absolute inset-0 will-change-transform origin-center"
-            :style="getChapterStyle(4)"
-          >
-            <Projects
-              :deck-mode="true"
-              :active-index="activeProjectIndex"
-              :chapter-progress="projectChapterProgress"
-              @select-project="handleSelectProject"
-            />
-          </div>
-
-          <!-- Slide 05: Toolkit -->
-          <div
-            class="absolute inset-0 will-change-transform origin-center"
-            :style="getChapterStyle(5)"
-          >
-            <Skills />
-          </div>
-
-          <!-- Slide 06: Contact & Footer -->
-          <div
-            class="absolute inset-0 will-change-transform origin-center"
-            :style="getChapterStyle(6)"
-          >
-            <Contact @navigate="handleNavigate" />
-          </div>
+            <div aria-hidden="true" class="h-[2px] w-full bg-rule/50">
+              <div
+                class="h-full bg-accent origin-left will-change-transform"
+                :style="{ transform: `scaleX(${Math.min(1, Math.max(0, overallProgress))})` }"
+              ></div>
+            </div>
+          </aside>
         </div>
       </div>
     </main>
 
-    <!-- MOBILE / REDUCED-MOTION: Clean vertical editorial flow -->
-    <main v-else class="pb-12">
-      <Hero @navigate="handleNavigate" />
-      <About />
-      <Work mode="all" />
-      <Projects :deck-mode="false" />
-      <Skills />
-      <Contact @navigate="handleNavigate" />
-    </main>
+    <!-- MOBILE / REDUCED-MOTION: Clean vertical editorial flow with bottom clearance -->
+    <template v-else>
+      <main class="pb-16">
+        <Hero @navigate="handleNavigate" />
+        <About />
+        <Work mode="all" />
+        <Projects :deck-mode="false" />
+        <Skills />
+        <Contact @navigate="handleNavigate" />
+      </main>
+
+      <!-- Fixed compact bottom progress bar on mobile -->
+      <aside
+        aria-label="Reading progress"
+        data-intro="dock"
+        style="--intro-delay: 440ms"
+        class="fixed inset-x-0 bottom-0 z-50 border-t border-rule bg-surface/95 backdrop-blur-md"
+      >
+        <div class="mx-auto flex h-10 w-full items-center justify-between gap-4 px-5 sm:px-8">
+          <span class="font-mono text-[10.5px] uppercase tracking-[0.06em] text-ink-2">
+            <span class="text-accent tnum">{{ activeChapterMeta.num }}</span> · {{ activeChapterMeta.label }}
+          </span>
+          <div class="flex items-center gap-3 font-mono text-[10.5px] tracking-[0.06em] text-ink-3 tnum shrink-0">
+            <span>{{ Math.round(overallProgress * 100) }}%</span>
+            <span aria-hidden="true" class="text-rule">/</span>
+            <span>
+              <span class="text-ink font-medium">{{ activeChapterMeta.num }}</span> — 06
+            </span>
+          </div>
+        </div>
+        <div aria-hidden="true" class="h-[2px] w-full bg-rule/50">
+          <div
+            class="h-full bg-accent origin-left will-change-transform"
+            :style="{ transform: `scaleX(${Math.min(1, Math.max(0, overallProgress))})` }"
+          ></div>
+        </div>
+      </aside>
+    </template>
   </div>
 </template>

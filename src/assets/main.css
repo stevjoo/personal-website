@@ -10,10 +10,9 @@
   --ink: #121417;
   --ink-2: #4a4f55;
   --ink-3: #6c7279;
-  --accent: #a87600;
-  --accent-btn: #facc15;
-  --accent-btn-hover: #eab308;
-  --accent-ink: #111214;
+  --accent: #facc15;
+  --accent-hover: #eab308;
+  --accent-ink: #0b0c0e;
   --wash: rgba(18, 20, 23, 0.04);
   --shadow-lift: 0 1px 2px rgba(18, 20, 23, 0.06), 0 12px 32px rgba(18, 20, 23, 0.1);
 }
@@ -26,8 +25,7 @@
   --ink-2: #a0a5af;
   --ink-3: #6f7682;
   --accent: #facc15;
-  --accent-btn: #facc15;
-  --accent-btn-hover: #fde047;
+  --accent-hover: #fde047;
   --accent-ink: #0b0c0e;
   --wash: rgba(240, 241, 243, 0.045);
   --shadow-lift: 0 1px 2px rgba(0, 0, 0, 0.55), 0 16px 44px rgba(0, 0, 0, 0.6);
@@ -182,36 +180,42 @@ button:hover > .link-draw::after,
 }
 
 .action-btn-primary {
-  background: var(--accent-btn);
-  border-color: var(--accent-btn);
+  background: var(--accent);
+  border-color: var(--accent);
   color: var(--accent-ink);
   font-weight: 600;
 }
 
 .action-btn-primary:hover {
-  background: var(--accent-btn-hover);
-  border-color: var(--accent-btn-hover);
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
   color: var(--accent-ink);
 }
 
-/* Sequential blink wave for Organizations & Events (newest -> oldest) */
+/* Sequential blink wave for Organizations & Events (newest -> oldest) — crisp flash, quick fade out */
 @keyframes org-blink {
   0%, 100% {
-    opacity: 0.25;
+    opacity: 0.2;
     transform: scale(0.9);
     background-color: var(--rule);
     box-shadow: 0 0 0 0 transparent;
   }
-  12%, 26% {
+  4% {
     opacity: 1;
     transform: scale(1.25);
     background-color: var(--accent);
     box-shadow: 0 0 10px 2px color-mix(in srgb, var(--accent) 55%, transparent);
   }
-  42% {
-    opacity: 0.35;
-    transform: scale(0.95);
+  10% {
+    opacity: 1;
+    transform: scale(1.15);
     background-color: var(--accent);
+    box-shadow: 0 0 8px 1px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  15% {
+    opacity: 0.2;
+    transform: scale(0.9);
+    background-color: var(--rule);
     box-shadow: 0 0 0 0 transparent;
   }
 }
@@ -243,4 +247,173 @@ button:hover > .link-draw::after,
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--ink-3);
+}
+
+/* =========================================================
+ * Opening intro curtain & staggered hero entrance animation
+ * ========================================================= */
+.intro-boot {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--surface);
+  clip-path: inset(0 0 0 0);
+  will-change: clip-path, opacity;
+  transition: clip-path 0.72s cubic-bezier(0.77, 0, 0.175, 1), opacity 0.25s ease;
+}
+
+html.intro-pending,
+html.intro-pending body,
+html.intro-exiting,
+html.intro-exiting body {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+  touch-action: none;
+}
+
+html.intro-pending .intro-boot,
+html.intro-exiting .intro-boot {
+  display: flex;
+}
+
+html.intro-exiting .intro-boot {
+  clip-path: inset(0 0 100% 0);
+  pointer-events: none;
+}
+
+.intro-boot-inner {
+  width: min(340px, 82vw);
+}
+
+.intro-boot-word {
+  font-size: clamp(1.35rem, 4vw, 1.75rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  animation: intro-word-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.intro-boot-meta {
+  margin-top: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.intro-boot-pct {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.intro-boot-track {
+  margin-top: 0.65rem;
+  height: 1.5px;
+  width: 100%;
+  background: var(--rule);
+  overflow: hidden;
+}
+
+.intro-boot-bar {
+  height: 100%;
+  width: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+.intro-boot-edge {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+@keyframes intro-word-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Failsafe: auto-hide boot curtain if JS stalls */
+html.intro-pending .intro-boot {
+  animation: intro-boot-failsafe 0.4s ease 2.8s forwards;
+}
+
+@keyframes intro-boot-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* Staggered entrance choreography for hero, navbar, and bottom dock */
+html.intro-pending [data-intro] {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+}
+
+html.intro-pending [data-intro="nav"] {
+  opacity: 0;
+  transform: translate3d(0, -12px, 0);
+}
+
+html.intro-pending [data-intro="dock"] {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+}
+
+html.intro-pending [data-intro-plate] {
+  opacity: 0;
+  clip-path: inset(12% 0 0 0);
+  transform: scale(1.03);
+}
+
+html.intro-ready [data-intro] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.78s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--intro-delay, 0ms);
+}
+
+html.intro-ready [data-intro-plate] {
+  opacity: 1;
+  clip-path: inset(0% 0 0 0);
+  transform: scale(1);
+  transition:
+    opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+    clip-path 0.85s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.95s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--intro-delay, 180ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-boot {
+    display: none !important;
+  }
+  [data-intro],
+  [data-intro-plate] {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+    transition: none !important;
+  }
 }
