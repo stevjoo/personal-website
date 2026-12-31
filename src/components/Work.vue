@@ -7,7 +7,34 @@ import RoleTimeline from "./RoleTimeline.vue";
 const jobs = profile.work.map((j) => ({ ...j, org: j.company, tag: j.category.replace(/^Current — /, "") }));
 
 /** Desktop orgs fill the left column top to bottom, then carry on in the right one */
-const orgRows = Math.ceil(profile.experience.length / 2);
+const orgCount = profile.experience.length;
+const orgRows = Math.ceil(orgCount / 2);
+
+/**
+ * One packet travels the whole cable: every hop shares a single loop and takes its turn in it.
+ * Done here because the keyframe offsets depend on how many organizations there are.
+ */
+const HOP_MS = 1000;
+const vHop = {
+  mounted(el, { arg, value: idx }) {
+    const hop = 1 / orgCount;
+    const frames =
+      arg === "packet"
+        ? [
+            { transform: "translateY(-100%)", opacity: 1 },
+            { transform: "none", opacity: 1, offset: hop },
+            { transform: "none", opacity: 0, offset: hop },
+            { transform: "none", opacity: 0 },
+          ]
+        : [
+            { background: "var(--accent)", borderColor: "var(--accent)", boxShadow: "0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent)" },
+            { background: "var(--accent)", borderColor: "var(--accent)", boxShadow: "0 0 0 10px transparent", offset: hop * 0.6 },
+            { background: "var(--surface)", borderColor: "var(--ink-3)", boxShadow: "0 0 0 10px transparent", offset: hop },
+            { background: "var(--surface)", borderColor: "var(--ink-3)", boxShadow: "0 0 0 0 transparent" },
+          ];
+    el.animate(frames, { duration: orgCount * HOP_MS, delay: idx * HOP_MS, iterations: Infinity });
+  },
+};
 
 defineProps({
   /** Which half of the experience to show; each one is its own page */
@@ -130,30 +157,34 @@ defineProps({
         <article
           v-for="(item, idx) in profile.experience"
           :key="item.org + item.role"
-          class="m-reveal border border-rule bg-surface-raised/50 p-4 lg:bg-transparent lg:border-0 lg:border-b lg:border-rule lg:border-r lg:py-3.5 lg:pr-7 transition-colors hover:bg-[var(--wash)]"
-          :class="idx >= orgRows ? 'lg:pl-7' : 'lg:pl-2'"
+          class="org m-reveal relative border-b border-r border-rule py-3.5 pr-7"
+          :class="idx >= orgRows ? 'org-right pl-[52px]' : 'pl-6'"
         >
-          <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 sm:gap-2">
-            <h3 class="text-[14.5px] lg:text-[15px] font-semibold tracking-[-0.015em] text-ink flex items-center gap-2.5">
-              <span
-                aria-hidden="true"
-                class="org-blink-dot inline-block size-2 shrink-0 rounded-full"
-                :style="{ animationDelay: `${idx * 0.8}s` }"
-              ></span>
-              <span>{{ item.role }}</span>
+          <!-- Cable to the next node; the left column's runs off the bottom and continues on the right -->
+          <span
+            v-if="idx < orgCount - 1"
+            aria-hidden="true"
+            class="org-cable"
+            :class="{ 'org-cable-end': idx === orgRows - 1 }"
+          >
+            <span v-hop:packet="idx" class="org-packet"></span>
+          </span>
+          <span v-hop:node="idx" aria-hidden="true" class="org-node"></span>
+
+          <div class="flex items-baseline justify-between gap-2">
+            <h3 class="text-[15px] font-semibold tracking-[-0.015em] text-ink">
+              {{ item.role }}
             </h3>
-            <span class="font-mono text-[10px] lg:text-[10.5px] text-ink-3 tnum shrink-0 pl-[18px] sm:pl-0">
+            <span class="font-mono text-[10.5px] text-ink-3 tnum shrink-0">
               {{ item.period }}
             </span>
           </div>
 
-          <p class="mt-0.5 pl-[18px] text-[13px] font-medium text-ink-2">
+          <p class="mt-0.5 text-[13px] font-medium text-ink-2">
             {{ item.org }}
           </p>
 
-          <ul
-            class="mt-2 pl-[18px] space-y-1 text-[12.5px] leading-[1.52] text-ink-3 lg:text-[11.5px] lg:leading-[1.42] lg:space-y-0.5"
-          >
+          <ul class="mt-2 space-y-0.5 text-[11.5px] leading-[1.42] text-ink-3">
             <li v-for="(bullet, bIdx) in item.bullets" :key="bIdx" class="flex gap-2">
               <span class="text-accent select-none shrink-0">—</span>
               <span>{{ bullet }}</span>
@@ -164,3 +195,62 @@ defineProps({
     </div>
   </section>
 </template>
+
+<style scoped>
+.org {
+  --node-x: 0px;
+  --node-y: 21px;
+  transition: background-color 0.25s ease;
+}
+
+.org-right {
+  --node-x: 28px;
+}
+
+.org-node {
+  position: absolute;
+  left: var(--node-x);
+  top: var(--node-y);
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--ink-3);
+  background: var(--surface);
+}
+
+/* Node centre to node centre; wide enough for the packet, the line itself is 1px */
+.org-cable {
+  position: absolute;
+  left: calc(var(--node-x) + 2px);
+  top: calc(var(--node-y) + 9px);
+  bottom: calc(var(--node-y) * -1 - 1px);
+  width: 5px;
+  overflow: clip;
+  background: linear-gradient(var(--rule), var(--rule)) center / 1px 100% no-repeat;
+}
+
+.org-cable-end {
+  bottom: 0;
+}
+
+/* Full-height carrier: only its lower end (the packet and its trail) is painted */
+.org-packet {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background:
+    linear-gradient(var(--accent), var(--accent)) bottom / 5px 12px no-repeat,
+    linear-gradient(to top, var(--accent), transparent) center bottom / 1px 70px no-repeat;
+}
+
+.org:hover {
+  background: var(--wash);
+}
+
+/* !important: the travelling packet's animation would otherwise repaint the node */
+.org:hover .org-node {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  /* Same port LED as the hero's "Network & Security" label (main.css) */
+  animation: led-activity 2.8s steps(1) infinite;
+}
+</style>

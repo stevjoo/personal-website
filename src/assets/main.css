@@ -724,48 +724,6 @@ button:hover > .link-draw::after,
   background: var(--accent-hover);
 }
 
-/* Sequential blink wave for Organizations & Events (newest -> oldest) — crisp flash, quick fade out */
-@keyframes org-blink {
-  0%, 100% {
-    opacity: 0.2;
-    transform: scale(0.9);
-    background-color: var(--rule);
-    box-shadow: 0 0 0 0 transparent;
-  }
-  4% {
-    opacity: 1;
-    transform: scale(1.25);
-    background-color: var(--accent);
-    box-shadow: 0 0 10px 2px color-mix(in srgb, var(--accent) 55%, transparent);
-  }
-  10% {
-    opacity: 1;
-    transform: scale(1.15);
-    background-color: var(--accent);
-    box-shadow: 0 0 8px 1px color-mix(in srgb, var(--accent) 45%, transparent);
-  }
-  15% {
-    opacity: 0.2;
-    transform: scale(0.9);
-    background-color: var(--rule);
-    box-shadow: 0 0 0 0 transparent;
-  }
-}
-
-.org-blink-dot {
-  background-color: var(--rule);
-  animation: org-blink 5.6s ease-in-out infinite;
-  will-change: opacity, transform, background-color;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .org-blink-dot {
-    animation: none;
-    background-color: var(--accent);
-    opacity: 0.8;
-  }
-}
-
 /* =========================================================
  * Mobile pager: chapters side by side, each scrolling on its own
  * ========================================================= */
@@ -783,14 +741,15 @@ button:hover > .link-draw::after,
   height: 100%;
   overflow: hidden auto;
   overscroll-behavior-y: contain;
+  overflow-anchor: none; /* the role list moves the scroll itself while rows fold */
   scroll-snap-align: start;
   scroll-snap-stop: always;
   view-timeline: --page inline;
 }
 
-/* First page keeps the browser's pull-to-refresh */
-.pager > .page:first-child {
-  overscroll-behavior-y: auto;
+/* Only the pages scroll: the document behind them must not drift with the address bar */
+html:has(.pager) {
+  overflow: hidden;
 }
 
 .pager .page-body {

@@ -236,31 +236,6 @@ function slideTo(i) {
   pager.value.scrollTo({ left: i * pager.value.clientWidth, behavior: "smooth" });
 }
 
-// Scrolling down keeps working: a fresh pull past the end of a page moves on to the next one
-let pull = null;
-
-function onPullStart(e) {
-  const page = pageAt(activeIndex());
-  if (!isPager.value || !page || e.touches.length > 1) return (pull = null);
-  pull = {
-    x: e.touches[0].clientX,
-    y: e.touches[0].clientY,
-    atTop: page.scrollTop <= 1,
-    atEnd: page.scrollTop + page.clientHeight >= page.scrollHeight - 2,
-  };
-}
-
-function onPullEnd(e) {
-  if (!pull) return;
-  const dx = e.changedTouches[0].clientX - pull.x;
-  const dy = e.changedTouches[0].clientY - pull.y;
-  const { atTop, atEnd } = pull;
-  pull = null;
-  if (Math.abs(dy) < 70 || Math.abs(dy) < Math.abs(dx) * 2) return;
-  if (dy < 0 && atEnd) slideTo(activeIndex() + 1);
-  else if (dy > 0 && atTop) slideTo(activeIndex() - 1);
-}
-
 function jumpTo(ch) {
   if (isPager.value) {
     const i = CHAPTERS.indexOf(ch);
@@ -505,8 +480,6 @@ onBeforeUnmount(() => {
         ref="pager"
         :class="isPager ? 'pager no-scrollbar' : 'pb-12'"
         @scroll.passive="onPagerScroll"
-        @touchstart.passive="onPullStart"
-        @touchend.passive="onPullEnd"
       >
         <div v-for="(ch, i) in CHAPTERS" :key="ch.id" class="page no-scrollbar" @scroll.passive="onPagerScroll">
           <div class="page-body">

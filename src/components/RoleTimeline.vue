@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref, useId } from "vue";
+import { onBeforeUnmount, onMounted, ref, useId } from "vue";
 
 /**
  * Mobile role list: nodes on one link, one role open at a time.
@@ -12,14 +12,18 @@ defineProps({
   items: { type: Array, required: true },
 });
 
-const DURATION = 520;
+const DURATION = 440;
+const HEADER = 64;
 const group = useId();
 const hasJs = ref(false);
 onMounted(() => (hasJs.value = true));
 
 const isOpen = (details) => details.open && !details.classList.contains("closing");
 
-/** Animates in pixels, so it also runs where CSS can't transition to `height: auto`. */
+/**
+ * Animates in pixels, so it also runs where CSS can't transition to `height: auto`.
+ * Returns the height the panel is heading for and the animation (none with reduced motion).
+ */
 function setOpen(details, open) {
   const panel = details.querySelector(".panel");
   const from = details.open ? panel.offsetHeight : 0;
@@ -31,9 +35,12 @@ function setOpen(details, open) {
     details.open = open;
     details.classList.remove("closing");
   };
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return settle();
-
   const to = open ? panel.offsetHeight : 0;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    settle();
+    return { to };
+  }
+
   const fold = panel.animate(
     { height: [`${from}px`, `${to}px`] },
     { duration: DURATION, easing: "cubic-bezier(0.5, 0, 0.2, 1)", fill: "forwards" },
@@ -42,28 +49,77 @@ function setOpen(details, open) {
     settle();
     fold.cancel();
   };
+  return { to, fold };
 }
+
+let releaseScroll = () => {};
+
+/**
+ * Scrolls in step with the fold. The moment the visitor scrolls, the fold jumps to its end and
+ * this lets go, so nothing shifts under the finger or pulls against it.
+ */
+function scrollAlong(scroller, to, fold) {
+  releaseScroll();
+  const go = (top) => scroller.scrollTo({ top, behavior: "instant" });
+  const from = scroller.scrollTop;
+  if (!fold) return go(to);
+
+  let active = true;
+  const input = new AbortController();
+  releaseScroll = () => {
+    active = false;
+    input.abort();
+  };
+  const yieldToVisitor = () => {
+    for (const panel of scroller.querySelectorAll(".role .panel")) {
+      for (const running of panel.getAnimations()) running.finish();
+    }
+    go(to);
+    releaseScroll();
+  };
+  for (const type of ["touchmove", "wheel"]) {
+    window.addEventListener(type, yieldToVisitor, { passive: true, capture: true, signal: input.signal });
+  }
+  const step = () => {
+    if (!active) return;
+    const progress = fold.effect.getComputedTiming().progress ?? 1; // null once it has finished
+    go(from + (to - from) * progress);
+    if (progress < 1) requestAnimationFrame(step);
+    else releaseScroll();
+  };
+  requestAnimationFrame(step);
+}
+
+onBeforeUnmount(() => releaseScroll());
 
 function onTap(event) {
   event.preventDefault();
   const row = event.currentTarget;
   const details = row.parentElement;
   const opening = !isOpen(details);
-  for (const other of details.closest("ol").querySelectorAll("details[open]")) {
-    if (other !== details && isOpen(other)) setOpen(other, false);
-  }
-  setOpen(details, opening);
-
-  // The previous role collapses while this one opens: hold the tapped row under the finger
   const scroller = row.closest(".pager .page") ?? document.scrollingElement;
-  const y = row.getBoundingClientRect().top;
-  const until = performance.now() + DURATION + 80;
-  const hold = (now) => {
-    const drift = row.getBoundingClientRect().top - y;
-    if (Math.abs(drift) > 0.5) scroller.scrollBy({ top: drift, behavior: "instant" });
-    if (now < until) requestAnimationFrame(hold);
-  };
-  requestAnimationFrame(hold);
+  const viewHeight = scroller.clientHeight;
+  const top = details.getBoundingClientRect().top;
+  const ownHeight = details.open ? details.querySelector(".panel").offsetHeight : 0;
+  let contentHeight = scroller.scrollHeight - ownHeight;
+  let vanishingAbove = 0;
+
+  for (const other of details.closest("ol").querySelectorAll("details[open]")) {
+    if (other === details) continue;
+    const height = other.querySelector(".panel").offsetHeight;
+    contentHeight -= height;
+    if (other.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING) vanishingAbove += height;
+    if (isOpen(other)) setOpen(other, false);
+  }
+  const { to: panelHeight, fold } = setOpen(details, opening);
+  contentHeight += panelHeight;
+
+  // Where the row should end up: right where it was tapped, unless its text would not fit below;
+  // then just high enough to show all of it, and never under the header
+  const blockHeight = row.offsetHeight + panelHeight;
+  const restingTop = Math.max(Math.min(top, viewHeight - 12 - blockHeight), HEADER + 8);
+  const target = scroller.scrollTop + top - vanishingAbove - restingTop;
+  scrollAlong(scroller, Math.min(Math.max(target, 0), Math.max(contentHeight - viewHeight, 0)), fold);
 }
 </script>
 
@@ -88,7 +144,7 @@ function onTap(event) {
       <span aria-hidden="true" class="node absolute left-0 top-[1.6rem] size-[9px] border border-ink-3 bg-surface"></span>
 
       <details class="role" :name="hasJs ? undefined : group" :open="idx === 0">
-        <summary @click="onTap" class="flex cursor-pointer items-start justify-between gap-4 py-4">
+        <summary @click="onTap" class="sticky top-16 z-[1] flex cursor-pointer items-start justify-between gap-4 bg-surface py-4">
           <span class="min-w-0">
             <span class="block font-mono text-[10.5px] text-ink-3 tnum">
               {{ item.period }}<span v-if="item.tag" class="text-accent"> · {{ item.tag }}</span>
@@ -204,6 +260,11 @@ li:has(> .role[open]:not(.closing)) > .node {
 @keyframes node-up {
   0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); }
   100% { box-shadow: 0 0 0 11px transparent; }
+}
+
+/* Press feedback; the tap itself opens the row only on release */
+.role summary:active .role-toggle {
+  scale: 0.7;
 }
 
 .role summary {
