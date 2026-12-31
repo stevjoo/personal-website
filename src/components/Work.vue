@@ -116,7 +116,7 @@ defineProps({
           </h2>
         </div>
         <p class="font-mono text-[10.5px] uppercase tracking-[0.06em] text-ink-3 tnum">
-          {{ profile.experience.length }} roles · 2024 — 2026
+          {{ profile.experience.length }} roles · 2024 - 2026
         </p>
       </div>
 

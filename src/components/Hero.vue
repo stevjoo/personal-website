@@ -22,12 +22,15 @@ let tx = 0;
 let ty = 0;
 let rafId = null;
 let heroEl = null;
+const field = ref(null);
+let pointer = null;
 
 function handlePointerMove(e) {
   const w = window.innerWidth || 1;
   const h = window.innerHeight || 1;
   tx = (e.clientX / w - 0.5) * 2; // -1 .. 1
   ty = (e.clientY / h - 0.5) * 2; // -1 .. 1
+  pointer = e;
   if (!rafId) rafId = requestAnimationFrame(stepParallax);
 }
 
@@ -38,6 +41,12 @@ function handlePointerLeave() {
 }
 
 function stepParallax() {
+  if (pointer && field.value) {
+    const box = field.value.getBoundingClientRect();
+    field.value.style.setProperty("--mx", `${(pointer.clientX - box.left).toFixed(1)}px`);
+    field.value.style.setProperty("--my", `${(pointer.clientY - box.top).toFixed(1)}px`);
+    pointer = null;
+  }
   px.value += (tx - px.value) * 0.08;
   py.value += (ty - py.value) * 0.08;
   if (Math.abs(tx - px.value) > 0.002 || Math.abs(ty - py.value) > 0.002) {
@@ -75,7 +84,7 @@ onBeforeUnmount(() => {
   >
     <!-- One real h1 for every viewport; the giant lettering below is its decorative twin -->
     <h1 id="hero-heading" class="sr-only">
-      Steven Jonathan (Stevjo) — Network Security Engineer &amp; Cybersecurity Analyst in Jakarta
+      Steven Jonathan (Stevjo) | Network Security Engineer &amp; Cybersecurity Analyst in Jakarta
     </h1>
 
     <!-- =======================================================
@@ -95,8 +104,9 @@ onBeforeUnmount(() => {
 
         <!-- Borderless dot field + soft glow: melts into the page instead of framing the portrait -->
         <div
+          ref="field"
           aria-hidden="true"
-          class="hero-field pointer-events-none absolute inset-x-0 mx-auto bottom-0 w-[min(72vw,1040px)] h-[92%] z-[1] will-change-transform"
+          class="hero-field hero-field-live pointer-events-none absolute inset-x-0 mx-auto bottom-0 w-[min(72vw,1040px)] h-[92%] z-[1] will-change-transform"
           :style="{ transform: `translate3d(${(px * -10).toFixed(2)}px, ${(py * -6).toFixed(2)}px, 0)` }"
         ></div>
 
@@ -161,7 +171,7 @@ onBeforeUnmount(() => {
               </p>
 
               <div
-                class="mt-5 flex flex-wrap items-center gap-2"
+                class="mt-5 flex items-center gap-2"
               >
                 <button
                   type="button"
@@ -178,6 +188,7 @@ onBeforeUnmount(() => {
                   target="_blank"
                   rel="noopener noreferrer"
                   class="action-btn bg-surface/90 backdrop-blur-sm"
+                  aria-label="CV (PDF)"
                 >
                   <IconFileText class="w-4 h-4 text-accent" stroke="1.75" />
                   <span>CV</span>
@@ -185,11 +196,11 @@ onBeforeUnmount(() => {
 
                 <a
                   :href="`mailto:${profile.email}`"
-                  class="action-btn bg-surface/90 backdrop-blur-sm"
+                  class="action-btn action-btn-icon"
                   aria-label="Email Steven Jonathan"
+                  title="Email"
                 >
-                  <IconMail class="w-4 h-4 text-ink-2" stroke="1.75" />
-                  <span>Email</span>
+                  <IconMail class="w-[18px] h-[18px]" stroke="1.75" />
                 </a>
 
                 <a
@@ -197,11 +208,11 @@ onBeforeUnmount(() => {
                   :href="whatsApp.href"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="action-btn bg-surface/90 backdrop-blur-sm"
+                  class="action-btn action-btn-icon"
                   aria-label="WhatsApp"
+                  title="WhatsApp"
                 >
-                  <IconBrandWhatsapp class="w-4 h-4 text-ink-2" stroke="1.75" />
-                  <span>WhatsApp</span>
+                  <IconBrandWhatsapp class="w-[18px] h-[18px]" stroke="1.75" />
                 </a>
               </div>
             </div>
@@ -265,13 +276,13 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Portrait sinks into the page so the copy can sit on top of it -->
-        <div aria-hidden="true" class="absolute inset-x-0 bottom-0 h-[48%] bg-linear-to-t from-surface from-38% to-transparent"></div>
+        <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-linear-to-t from-surface from-38% to-transparent"></div>
 
-        <div class="absolute inset-x-0 bottom-0 px-5 pb-5 sm:px-8">
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 px-5 pb-5 sm:px-8">
           <p class="max-w-[24ch] text-[clamp(1.35rem,6.1vw,2rem)] font-medium leading-[1.16] tracking-[-0.025em] text-ink">
             Securing enterprise <span class="font-wide font-extrabold text-accent">networks</span>, Linux hosts &amp; fullstack web development.
           </p>
-          <div class="mt-4 flex gap-2">
+          <div class="pointer-events-auto mt-4 flex gap-2">
             <button
               type="button"
               @click="emit('navigate', 'projects')"
@@ -286,9 +297,9 @@ onBeforeUnmount(() => {
               target="_blank"
               rel="noopener noreferrer"
               class="action-btn action-btn-icon"
-              aria-label="Open CV"
+              aria-label="CV (PDF)"
             >
-              <IconFileText class="w-[18px] h-[18px]" stroke="1.75" />
+              <span>CV</span>
             </a>
             <a
               :href="`mailto:${profile.email}`"

@@ -17,7 +17,7 @@ export const profile = {
       display: "/stevenjonathan-id",
     },
     { label: "GitHub", href: "https://github.com/stevjoo" },
-    // { label: "CV", href: "/CV.pdf" },
+    { label: "CV", href: "/CV.pdf" },
     { label: "Instagram", href: "https://instagram.com/stev.jo__" },
     { label: "WhatsApp", href: "https://wa.me/+628561396967" },
   ],
@@ -93,7 +93,7 @@ export const profile = {
   education: [
     {
       school: "Universitas Multimedia Nusantara",
-      period: "Aug 2023 — Jun 2027",
+      period: "Aug 2023 - Jun 2027",
       degree: "Bachelor of Informatics Engineering",
       gpa: "3.82 / 4.00",
     },
@@ -109,9 +109,9 @@ export const profile = {
     {
       role: "Network Security Engineer",
       company: "SiSTECH Kharisma",
-      period: "Nov 2026 — Present",
+      period: "Nov 2026 - Present",
       isCurrent: true,
-      category: "Current — Full-time",
+      category: "Current - Full-time",
       bullets: [
         "Handle Hillstone Networks and Aruba product lines across enterprise network security deployments.",
         "Perform device configuration, solution sizing, and hands-on Proof of Concept (PoC) testing.",
@@ -122,7 +122,7 @@ export const profile = {
     {
       role: "Co-Founder",
       company: "BukaWebsite",
-      period: "July 2026 — Present",
+      period: "July 2026 - Present",
       isCurrent: true,
       category: "Agency",
       bullets: [
@@ -135,7 +135,7 @@ export const profile = {
     {
       role: "Network Engineer Intern",
       company: "PT. RJGF International Indonesia",
-      period: "Feb 2026 — Nov 2026",
+      period: "Feb 2026 - Nov 2026",
       isCurrent: false,
       category: "Internship",
       bullets: [
@@ -152,20 +152,20 @@ export const profile = {
     {
       role: "Head of Technical / Blue Team",
       org: "UMN Cybersecurity Communities",
-      period: "Mar 2025 — Apr 2026",
+      period: "Mar 2025 - Apr 2026",
       isCurrent: false,
       bullets: [
         "Designed and implemented the network topology for the community's cybersecurity lab, simulating real-world attack and defense environments.",
         "Configured secure wireless connections and stable network segmentation for attacker and defender nodes.",
         "Maintained Fedora, Kali, Ubuntu, RHEL & Windows environments.",
-        "Participated in Capture the Flag (CTF) competitions — defensive focus.",
+        "Participated in Capture the Flag (CTF) competitions.",
         "Provided guidance for new members in blue team methodologies and opsec.",
       ],
     },
     {
       role: "Research and Development Member",
       org: "HMIF UMN XV",
-      period: "Dec 2024 — Dec 2025",
+      period: "Dec 2024 - Dec 2025",
       bullets: [
         "Conducted research supporting planning and execution of key work programs.",
         "Served as PIC for company visits, managing outreach with partner companies.",
@@ -175,7 +175,7 @@ export const profile = {
     {
       role: "Web Coordinator",
       org: "BYTE 2025",
-      period: "Apr 2025 — Nov 2025",
+      period: "Apr 2025 - Nov 2025",
       bullets: [
         "Led the web team and collaborated with design & publication divisions.",
         "Built event management system with Laravel + Vue and secure auth flows.",
@@ -186,7 +186,7 @@ export const profile = {
     {
       role: "Frontend Developer",
       org: "UMN Festival 2025",
-      period: "Mar 2025 — Nov 2025",
+      period: "Mar 2025 - Nov 2025",
       bullets: [
         "Contributed to FE/BE development of the UMN Festival 2025 platform.",
         "Built dynamic interfaces with React + Inertia.js.",
@@ -197,7 +197,7 @@ export const profile = {
     {
       role: "Head of Logistics",
       org: "Perkenalan Prodi Informatika 2025",
-      period: "Jan 2025 — Aug 2025",
+      period: "Jan 2025 - Aug 2025",
       bullets: [
         "Led the logistics division for the Informatics Program Introduction event.",
         "Managed procurement (consumption, merch, sound systems).",
@@ -208,7 +208,7 @@ export const profile = {
     {
       role: "Head of Logistics",
       org: "Garuda Hacks 6.0",
-      period: "May 2025 — Jul 2025",
+      period: "May 2025 - Jul 2025",
       bullets: [
         "Oversaw end-to-end logistics for a national-level hackathon.",
         "Coordinated event area setup (judge tables, demo zones, rest areas).",
@@ -218,7 +218,7 @@ export const profile = {
     {
       role: "Frontend Developer",
       org: "Infinite 2024",
-      period: "Aug 2024 — Nov 2024",
+      period: "Aug 2024 - Nov 2024",
       fullWidth: true,
       bullets: [
         "Developed a responsive event website using React.",
@@ -285,9 +285,8 @@ export const profile = {
       glyph: "Web · Laravel",
       icon: "Globe",
       tags: ["Laravel", "Inertia", "Vue"],
-      linkLabel: "byteumn.com",
-      link: "https://byteumn.com",
-      repo: "https://github.com/stevjoo/byte2025",
+      linkLabel: "github.com/stevjoo/byte2025",
+      link: "https://github.com/stevjoo/byte2025",
       bullets: [
         "Built and maintained the official site with Laravel + Inertia + Vue.",
         "Implemented role-based authentication for committee and admin users.",

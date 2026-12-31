@@ -1,6 +1,5 @@
 <script setup>
-import { ref, watch, onMounted, onBeforeUnmount } from "vue";
-import { IconSun, IconMoon } from "@tabler/icons-vue";
+import { ref, watch, onMounted, onBeforeUnmount, nextTick } from "vue";
 
 const props = defineProps({
   /** Current chapter, shown as the working directory in the prompt */
@@ -71,35 +70,46 @@ async function toggleTheme(event) {
     return;
   }
 
-  // Smooth expanding radial reveal via View Transitions API when supported
+  // A "/" sweeps the new theme across the screen (gold band = the gap between both snapshots)
   if (typeof document.startViewTransition === "function") {
-    const x = event?.clientX ?? window.innerWidth - 40;
-    const y = event?.clientY ?? 32;
-    const maxRadius = Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y)
-    );
-
-    const transition = document.startViewTransition(() => {
+    const transition = document.startViewTransition(async () => {
+      // Colours must already be final in the new snapshot, not fading underneath the sweep
+      root.classList.add("theme-swapping");
       isDark.value = nextDark;
       syncTheme();
+      getComputedStyle(document.body).backgroundColor;
+      root.classList.remove("theme-swapping");
+      await nextTick();
     });
 
     try {
       await transition.ready;
-      root.animate(
-        {
-          clipPath: [
-            `circle(0px at ${x}px ${y}px)`,
-            `circle(${maxRadius}px at ${x}px ${y}px)`,
-          ],
-        },
-        {
-          duration: 560,
-          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-          pseudoElement: "::view-transition-new(root)",
-        }
-      );
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const lean = h * 0.32;
+      const band = Math.min(56, w * 0.06);
+      // Light comes out of the toggle on the right; dark rolls back in from the left
+      const [from, to] = nextDark ? [-lean - 2, w + 2] : [w + 2, -lean - 2];
+
+      const leftOf = (x) => `polygon(-1px 0, ${x + lean}px 0, ${x}px ${h}px, -1px ${h}px)`;
+      const rightOf = (x) => `polygon(${x + lean}px 0, ${w + lean + 99}px 0, ${w + lean + 99}px ${h}px, ${x}px ${h}px)`;
+      const stops = [
+        [from, 0],
+        [(from + to) / 2, band],
+        [to, 0],
+      ];
+      const sweep = (shape, side, layer) =>
+        root.animate(
+          { clipPath: stops.map(([x, gap]) => shape(x + (side * gap) / 2)) },
+          { duration: 680, easing: "cubic-bezier(0.65, 0, 0.2, 1)", fill: "both", pseudoElement: `::view-transition-${layer}(root)` },
+        );
+
+      const sweeps = [
+        sweep(nextDark ? leftOf : rightOf, nextDark ? -1 : 1, "new"),
+        sweep(nextDark ? rightOf : leftOf, nextDark ? 1 : -1, "old"),
+      ];
+      await transition.finished;
+      sweeps.forEach((s) => s.cancel());
     } catch {
       // If animation fails, theme swap already succeeded cleanly
     }
@@ -153,26 +163,81 @@ onBeforeUnmount(() => {
         <span aria-hidden="true" :class="{ 'blink-cursor': !isTyping }" class="ml-2 h-[1.15em] w-[0.55em] bg-accent"></span>
       </a>
 
-      <!-- Minimal theme toggle with smooth icon swap -->
+      <!-- Theme toggle: the sun folds its rays in and turns into a moon -->
       <button
         type="button"
+        data-quiet
         @click="toggleTheme"
         :aria-label="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
-        class="relative flex size-10 items-center justify-center text-ink-2 transition-colors hover:text-ink cursor-pointer overflow-hidden"
+        class="theme-toggle -mr-2.5 flex size-11 items-center justify-center text-ink-2 transition-colors hover:text-ink cursor-pointer"
       >
-        <Transition
-          mode="out-in"
-          enter-active-class="transition duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]"
-          enter-from-class="opacity-0 -rotate-90 scale-75"
-          enter-to-class="opacity-100 rotate-0 scale-100"
-          leave-active-class="transition duration-180 ease-in"
-          leave-from-class="opacity-100 rotate-0 scale-100"
-          leave-to-class="opacity-0 rotate-90 scale-75"
-        >
-          <IconSun v-if="isDark" key="sun" class="w-[18px] h-[18px]" stroke="1.7" />
-          <IconMoon v-else key="moon" class="w-[18px] h-[18px]" stroke="1.7" />
-        </Transition>
+        <svg viewBox="0 0 24 24" class="size-[21px]" :class="{ 'is-moon': !isDark }" aria-hidden="true">
+          <mask id="theme-bite">
+            <rect width="24" height="24" fill="#fff" />
+            <circle class="bite" cx="17" cy="7.5" r="7" fill="#000" />
+          </mask>
+          <g mask="url(#theme-bite)">
+            <circle class="core" cx="12" cy="12" r="8.5" fill="currentColor" />
+          </g>
+          <g class="rays" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <line v-for="i in 8" :key="i" x1="12" y1="2" x2="12" y2="4" :transform="`rotate(${i * 45} 12 12)`" />
+          </g>
+        </svg>
       </button>
     </nav>
   </header>
 </template>
+
+<style scoped>
+.core,
+.bite,
+.rays {
+  transform-origin: 12px 12px;
+  transition: transform 0.55s cubic-bezier(0.34, 1.4, 0.5, 1), opacity 0.3s ease;
+}
+
+.core {
+  transform: scale(0.52);
+}
+
+.bite {
+  transform: translate(14px, -10px);
+}
+
+.is-moon .core,
+.is-moon .bite {
+  transform: none;
+}
+
+.is-moon .rays {
+  opacity: 0;
+  transform: rotate(-70deg) scale(0.4);
+}
+
+.theme-toggle:active svg {
+  scale: 0.85;
+}
+
+.theme-toggle svg {
+  transition: scale 0.25s ease, rotate 0.3s ease;
+}
+
+@media (hover: hover) {
+  .theme-toggle:hover svg:not(.is-moon) .rays {
+    transform: rotate(45deg);
+  }
+
+  .theme-toggle:hover .is-moon {
+    rotate: -12deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle svg,
+  .core,
+  .bite,
+  .rays {
+    transition: none;
+  }
+}
+</style>

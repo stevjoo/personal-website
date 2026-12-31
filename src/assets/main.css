@@ -162,6 +162,60 @@
   animation-name: portrait-slice-b;
 }
 
+.hero-portrait-hit {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(34% 2%, 67% 2%, 69% 24%, 60% 31%, 85% 40%, 98% 68%, 86% 91%, 82% 100%, 18% 100%, 14% 91%, 2% 68%, 15% 40%, 40% 31%, 32% 24%);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Raised while the portrait is "dropping packets": hatch over the jacket, never the face */
+.hero-portrait-shield {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: repeating-linear-gradient(-72deg, var(--accent) 0 2px, transparent 2px 11px);
+  mask:
+    var(--portrait) center / 100% 100% no-repeat,
+    linear-gradient(to bottom, transparent 40%, #000 52%);
+  mask-composite: intersect;
+  transition: opacity 0.35s ease;
+}
+
+.is-blocked .hero-portrait-shield {
+  opacity: 0.42;
+  animation: shield-run 0.9s linear infinite;
+}
+
+@keyframes shield-run {
+  to { background-position: 11.56px 0; }
+}
+
+.portrait-log {
+  position: fixed;
+  z-index: 70;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 11.5px/1.5 "IBM Plex Mono", ui-monospace, monospace;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.portrait-log-alert {
+  padding: 0.45rem 0.8rem;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 /* Jacket only: every slice starts below 40% of the height so the face never tears */
 @keyframes portrait-slice-a {
   0%, 100% { opacity: 0; }
@@ -186,6 +240,23 @@
     radial-gradient(circle, color-mix(in srgb, var(--ink) 24%, transparent) 0.75px, transparent 1px);
   background-size: 100% 100%, 12px 12px;
   mask-image: radial-gradient(ellipse 50% 58% at 50% 56%, #000 25%, transparent 100%);
+}
+
+/* Desktop: the dots around the cursor light up, like hosts answering a scan */
+.hero-field-live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, var(--accent) 1.1px, transparent 1.4px) 0 0 / 12px 12px;
+  mask-image: radial-gradient(circle 150px at var(--mx, -300px) var(--my, -300px), #000, transparent);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  #top:hover .hero-field-live::after {
+    opacity: 1;
+  }
 }
 
 /* =========================================================
@@ -498,6 +569,9 @@ button:hover > .link-draw::after,
 
 /* Minimal hairline button (zero rounded pill slop) */
 .action-btn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -511,13 +585,122 @@ button:hover > .link-draw::after,
   font-size: 0.78rem;
   font-weight: 500;
   letter-spacing: -0.01em;
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  transition: border-color 0.2s ease, color 0.2s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   cursor: pointer;
 }
 
-.action-btn:hover {
-  border-color: var(--ink);
-  background: var(--wash);
+/* Hover: the slash from the nav paths sweeps across and inverts the button */
+.action-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0 -1.1rem;
+  z-index: -1;
+  background: var(--ink);
+  border-right: 5px solid var(--accent);
+  transform: translateX(-102%) skewX(-18deg);
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.action-btn:active {
+  transform: scale(0.96);
+  transition-duration: 0.2s, 0.2s, 0.06s;
+}
+
+@media (hover: hover) {
+  .action-btn:hover {
+    border-color: var(--ink);
+    color: var(--surface);
+  }
+
+  .action-btn:hover::before {
+    transform: translateX(0) skewX(-18deg);
+  }
+
+  .action-btn:hover svg {
+    color: inherit;
+    animation: icon-jolt 0.32s steps(1) 0.06s;
+  }
+
+  .action-btn:hover .tabler-icon-arrow-down {
+    animation: icon-fly-down 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .action-btn:hover .tabler-icon-arrow-up-right,
+  .signal-row:hover .tabler-icon-arrow-up-right {
+    animation: icon-fly-out 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@keyframes icon-jolt {
+  0% { transform: translate(-2px, 1px) skewX(-14deg); }
+  35% { transform: translate(2px, -1px) skewX(12deg); }
+  70% { transform: translate(-1px, 0); }
+  100% { transform: none; }
+}
+
+/* Arrows leave one side and come back from the other */
+@keyframes icon-fly-down {
+  0% { transform: none; }
+  45% { transform: translateY(1.4em); }
+  46% { transform: translateY(-1.4em); }
+  100% { transform: none; }
+}
+
+@keyframes icon-fly-out {
+  0% { transform: none; opacity: 1; }
+  45% { transform: translate(0.9em, -0.9em); opacity: 0; }
+  46% { transform: translate(-0.9em, 0.9em); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+
+/* Contact rows: the row indents and its rule lights up like an active link */
+.signal-row {
+  position: relative;
+  transition: color 0.15s ease, padding 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.signal-row::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) {
+  .signal-row:hover {
+    padding-inline: 0.6rem;
+  }
+
+  .signal-row:hover::after {
+    transform: none;
+    transform-origin: left;
+  }
+}
+
+/* Every click sends out a ping (src/interactions.js) */
+.click-ping {
+  position: fixed;
+  z-index: 70;
+  width: 72px;
+  height: 72px;
+  border: 2px solid var(--accent);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action-btn,
+  .action-btn::before,
+  .action-btn svg,
+  .signal-row,
+  .signal-row::after,
+  .signal-row svg {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* Square icon-only variant */
@@ -536,10 +719,9 @@ button:hover > .link-draw::after,
   font-weight: 600;
 }
 
-.action-btn-primary:hover {
+/* On touch there is no sweep, so the press itself darkens */
+.action-btn-primary:active {
   background: var(--accent-hover);
-  border-color: var(--accent-hover);
-  color: var(--accent-ink);
 }
 
 /* Sequential blink wave for Organizations & Events (newest -> oldest) — crisp flash, quick fade out */
@@ -762,10 +944,10 @@ html.intro-exiting .intro-boot {
   font-variant-numeric: tabular-nums;
 }
 
-/* Height is reserved for the full 11-line session so nothing jumps while it prints */
+/* Height is reserved for the full 9-line session so nothing jumps while it prints */
 .intro-term-log {
   box-sizing: content-box;
-  height: calc(11 * 1.65em);
+  height: calc(9 * 1.65em);
   padding: 0.9rem 1rem;
   white-space: pre;
   overflow: hidden;
@@ -857,6 +1039,17 @@ html.intro-exiting .intro-boot {
 ::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
+}
+
+/* Shows through the gap between the two snapshots as the sweeping gold band */
+::view-transition-image-pair(root) {
+  background: #facc15;
+}
+
+html.theme-swapping *,
+html.theme-swapping *::before,
+html.theme-swapping *::after {
+  transition: none !important;
 }
 
 ::view-transition-old(root) {

@@ -22,7 +22,6 @@ const socialRows = [
   linkedIn && { ...linkedIn, icon: IconBrandLinkedin },
   gitHub && { ...gitHub, icon: IconBrandGithub },
   instagram && { ...instagram, icon: IconBrandInstagram },
-  whatsApp && { ...whatsApp, icon: IconBrandWhatsapp },
 ].filter(Boolean);
 </script>
 
@@ -58,7 +57,7 @@ const socialRows = [
           </h2>
 
           <p class="mt-5 lg:mt-7 max-w-[46ch] text-[14.5px] lg:text-[16px] leading-[1.65] text-ink-2">
-            Open for projects, freelance fullstack work, and cybersecurity collaborations. Reach out directly — I usually respond within a day.
+            Open for projects, freelance fullstack work, and cybersecurity collaborations. I usually respond within a day.
           </p>
 
           <div class="mt-6 lg:mt-7 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
@@ -70,6 +69,7 @@ const socialRows = [
               <span class="truncate">{{ profile.email }}</span>
             </a>
 
+            <!-- WhatsApp lives here only: it is a way to write, not a profile to visit -->
             <a
               v-if="whatsApp"
               :href="whatsApp.href"
@@ -94,7 +94,7 @@ const socialRows = [
                 :href="row.href"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="group flex items-center justify-between gap-4 py-3.5 text-[14.5px] transition-colors hover:text-accent"
+                class="signal-row group flex items-center justify-between gap-4 py-3.5 text-[14.5px] transition-colors hover:text-accent"
               >
                 <span class="flex items-center gap-3 text-ink group-hover:text-accent transition-colors font-medium">
                   <component :is="row.icon" class="w-4 h-4 text-ink-3 group-hover:text-accent transition-colors" stroke="1.75" />

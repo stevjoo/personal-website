@@ -56,10 +56,10 @@ async function run(command, swap) {
     while (pending) {
       const job = pending;
       pending = null;
-      await type(job.command, 140);
+      await type(job.command, 180);
       job.swap();
       await nextTick();
-      await new Promise((r) => setTimeout(r, 70));
+      await new Promise((r) => setTimeout(r, 170));
     }
     typed.value = "";
     await sweep(1, 0, ["right", "left"], REVEAL_MS);

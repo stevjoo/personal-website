@@ -8,6 +8,7 @@ import Projects from "./components/Projects.vue";
 import Skills from "./components/Skills.vue";
 import Contact from "./components/Contact.vue";
 import PageTransition from "./components/PageTransition.vue";
+import { startInteractions } from "./interactions.js";
 import { profile } from "./data/profile.js";
 
 /**
@@ -290,7 +291,7 @@ function handleNavigate(id) {
   }
   if (mediaMotion?.matches || !transition.value) return jumpTo(ch);
 
-  transition.value.run(`cd /${pathOf(ch)}`, () => jumpTo(ch));
+  transition.value.run(`show ${pathOf(ch)}`, () => jumpTo(ch));
 }
 
 watch(activeChapterId, (id) => {
@@ -337,7 +338,10 @@ function handleSelectProject(idx) {
   scrollToUnit(u);
 }
 
+let stopInteractions;
+
 onMounted(() => {
+  stopInteractions = startInteractions();
   mediaDesktop = window.matchMedia("(min-width: 1024px)");
   mediaMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -363,6 +367,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  stopInteractions?.();
   if (rafId) cancelAnimationFrame(rafId);
   mobileObserver?.disconnect();
   mediaDesktop?.removeEventListener("change", onModeChange);
