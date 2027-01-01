@@ -762,6 +762,37 @@ html:has(.pager) {
   padding-top: 2.5rem;
 }
 
+/* Pulled past its end (pullNext.js): --lift follows the finger, --pull runs from 0 to 1 */
+.pager > .page {
+  translate: 0 var(--lift, 0px);
+  transition: translate 0.32s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.pager > .page.is-pulling {
+  transition: none;
+}
+
+.next-page-label {
+  transition: color 0.16s;
+}
+
+.is-ready .next-page-label {
+  color: var(--ink);
+}
+
+.next-page-arrow {
+  translate: calc(var(--pull, 0) * -12px) 0;
+  transition: rotate 0.2s cubic-bezier(0.2, 0.7, 0.3, 1), translate 0.32s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.is-pulling .next-page-arrow {
+  transition-property: rotate;
+}
+
+.is-ready .next-page-arrow {
+  rotate: -90deg;
+}
+
 .pager .page-body > section {
   border-top: 0;
 }
@@ -769,7 +800,11 @@ html:has(.pager) {
 /* Neighbouring pages trail and dim while you drag (plain slide where unsupported) */
 @supports (animation-timeline: view()) {
   .pager .page-body {
-    animation: page-depth linear both;
+    /* Longhands on purpose: the build folds the shorthand and the timeline into one
+       declaration that browsers reject */
+    animation-name: page-depth;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
     animation-timeline: --page;
   }
 }

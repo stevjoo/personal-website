@@ -9,6 +9,7 @@ import Skills from "./components/Skills.vue";
 import Contact from "./components/Contact.vue";
 import PageTransition from "./components/PageTransition.vue";
 import { startInteractions } from "./interactions.js";
+import { createPullNext } from "./pullNext.js";
 import { profile } from "./data/profile.js";
 
 /**
@@ -230,10 +231,18 @@ function onPagerScroll() {
   pageScrolled.value = i > 0 || pageAt(i).scrollTop > 18;
 }
 
+// The next page glides in from the side, as if swiped; only the tabs run a command
 function slideTo(i) {
   if (!CHAPTERS[i]) return;
   if (i > activeIndex()) pageAt(i).scrollTop = 0;
   pager.value.scrollTo({ left: i * pager.value.clientWidth, behavior: "smooth" });
+}
+
+const pullNext = createPullNext(slideTo);
+
+function onPageScroll() {
+  pullNext.scrolled();
+  onPagerScroll();
 }
 
 function jumpTo(ch) {
@@ -343,6 +352,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   stopInteractions?.();
+  pullNext.stop();
   if (rafId) cancelAnimationFrame(rafId);
   mobileObserver?.disconnect();
   mediaDesktop?.removeEventListener("change", onModeChange);
@@ -355,7 +365,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="min-h-screen bg-surface text-ink">
     <!-- Minimal top brand bar (name + theme toggle only) -->
-    <Navbar :path="pathOf(activeChapterMeta)" :solid="isPager && pageScrolled" @navigate="handleNavigate" />
+    <Navbar :path="pathOf(activeChapterMeta)" :solid="isPager && pageScrolled" :covering="transition?.active" @navigate="handleNavigate" />
     <PageTransition ref="transition" />
 
     <!-- DESKTOP: Scroll-driven pinned page-progression stage with IN-FLOW bottom dock (zero overlap!) -->
@@ -481,7 +491,16 @@ onBeforeUnmount(() => {
         :class="isPager ? 'pager no-scrollbar' : 'pb-12'"
         @scroll.passive="onPagerScroll"
       >
-        <div v-for="(ch, i) in CHAPTERS" :key="ch.id" class="page no-scrollbar" @scroll.passive="onPagerScroll">
+        <div
+          v-for="(ch, i) in CHAPTERS"
+          :key="ch.id"
+          class="page no-scrollbar"
+          @scroll.passive="onPageScroll"
+          @touchstart.passive="pullNext.start($event, i)"
+          @touchmove.passive="pullNext.move"
+          @touchend.passive="pullNext.end"
+          @touchcancel.passive="pullNext.stop"
+        >
           <div class="page-body">
             <Hero v-if="ch.id === 'top'" @navigate="handleNavigate" />
             <About v-else-if="ch.id === 'about'" />
@@ -494,11 +513,11 @@ onBeforeUnmount(() => {
             <button
               v-if="isPager && CHAPTERS[i + 1]"
               type="button"
-              class="mt-auto flex h-16 w-full shrink-0 items-center justify-between border-t border-rule px-5 font-mono text-[13px] text-ink-2 sm:px-8"
+              class="next-page mt-auto flex h-16 w-full shrink-0 items-center justify-between border-t border-rule px-5 font-mono text-[13px] text-ink-2 sm:px-8"
               @click="slideTo(i + 1)"
             >
-              <span><span class="text-ink-3">next:</span> <span class="text-accent">/</span>{{ pathOf(CHAPTERS[i + 1]) }}</span>
-              <span aria-hidden="true" class="text-accent">→</span>
+              <span><span class="next-page-label text-ink-3">next:</span> <span class="text-accent">/</span><span class="next-page-label">{{ pathOf(CHAPTERS[i + 1]) }}</span></span>
+              <span aria-hidden="true" class="next-page-arrow text-accent">→</span>
             </button>
           </div>
         </div>

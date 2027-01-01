@@ -2,34 +2,66 @@
 import { ref, nextTick } from "vue";
 
 /**
- * Chapter jump: interlaced strips slam shut, a command is typed, the page swaps behind
- * them, then they tear open. The navbars stay visible (this layer sits below them).
+ * Chapter jump, one window doing one thing: a framed window opens from a line in the middle and
+ * covers the page, a command is typed in it while the page swaps behind, and it closes back into
+ * the line. The window alone hides and shows the pages, nothing fades before or after it. This layer runs on behind the top navbar, which turns opaque meanwhile, so no
+ * gap can open along its edge.
  */
-const STRIPS = 9;
-const COVER_MS = 240;
-const REVEAL_MS = 320;
-const EASE = "cubic-bezier(0.76, 0, 0.24, 1)";
+const OPEN_MS = 340;
+const CLOSE_MS = 360;
+const HEADER = 65; // with its hairline
 
 const active = ref(false);
 const typed = ref("");
 const root = ref(null);
+const frame = ref(null);
 let pending = null;
 
-// Uneven but fixed order, so strips land like out-of-sequence packets
-const delayFor = (i) => ((i * 5) % STRIPS) * 10;
-
-function sweep(from, to, origins, duration) {
-  const strips = [...root.value.querySelectorAll(".hop-strip")];
-  return Promise.all(
-    strips.map((el, i) => {
-      el.style.transformOrigin = origins[i % 2];
-      return el.animate(
-        [{ transform: `scaleX(${from})` }, { transform: `scaleX(${to})` }],
-        { duration, delay: delayFor(i), easing: EASE, fill: "both" }
-      ).finished;
-    })
-  );
+/** The window's three shapes; pixels, so its 2px frame never gets stretched. */
+function shapes() {
+  const { clientWidth: width, clientHeight: height } = root.value;
+  const gap = width < 1024 ? 12 : 20;
+  const middle = (height - HEADER) / 2 - 1;
+  // The margin around the frame is part of the window; it reaches a little past the screen edges
+  const box = (top, side, bottom, margin = 0) => ({
+    top: `${top}px`,
+    left: `${side}px`,
+    right: `${side}px`,
+    bottom: `${bottom}px`,
+    boxShadow: `inset 0 0 0 2px var(--accent), 0 0 0 ${margin}px var(--surface)`,
+  });
+  return {
+    dot: box(HEADER + middle, width / 2, middle),
+    line: box(HEADER + middle, gap, middle),
+    open: box(HEADER + gap, gap, gap, gap + 8),
+  };
 }
+
+function openWindow() {
+  const { dot, line, open } = shapes();
+  return frame.value.animate(
+    [
+      { ...dot, easing: "cubic-bezier(0.3, 0, 0.3, 1)" },
+      { ...line, offset: 0.3, easing: "cubic-bezier(0.45, 0, 0.5, 0.95)" },
+      open,
+    ],
+    { duration: OPEN_MS, fill: "both" },
+  ).finished;
+}
+
+function closeWindow() {
+  const { dot, line, open } = shapes();
+  return frame.value.animate(
+    [
+      { ...open, easing: "cubic-bezier(0.6, 0, 0.2, 1)" },
+      { ...line, offset: 0.72, easing: "cubic-bezier(0.5, 0, 0.8, 0.4)" },
+      dot,
+    ],
+    { duration: CLOSE_MS, fill: "both" },
+  ).finished;
+}
+
+const nextFrame = () => new Promise(requestAnimationFrame);
 
 function type(text, duration) {
   return new Promise((resolve) => {
@@ -52,7 +84,7 @@ async function run(command, swap) {
   typed.value = "";
   await nextTick();
   try {
-    await sweep(0, 1, ["left", "right"], COVER_MS);
+    await openWindow();
     while (pending) {
       const job = pending;
       pending = null;
@@ -60,12 +92,17 @@ async function run(command, swap) {
       job.swap();
       await nextTick();
       await new Promise((r) => setTimeout(r, 170));
+      // A swipe still gliding when the tab was tapped can drag the pager off again
+      if (!pending) job.swap();
     }
     typed.value = "";
-    await sweep(1, 0, ["right", "left"], REVEAL_MS);
+    // Let the new page paint before anything opens
+    await nextFrame();
+    await nextFrame();
+    await closeWindow();
   } finally {
     active.value = false;
-    // A click during the reveal still has to land somewhere
+    // A click while the window closes still has to land somewhere
     if (pending) {
       const job = pending;
       pending = null;
@@ -74,12 +111,12 @@ async function run(command, swap) {
   }
 }
 
-defineExpose({ run });
+defineExpose({ run, active });
 </script>
 
 <template>
   <div v-if="active" ref="root" aria-hidden="true" class="hop">
-    <div v-for="i in STRIPS" :key="i" class="hop-strip"></div>
+    <div ref="frame" class="hop-window"></div>
     <p v-show="typed" class="hop-line font-mono">
       <span class="text-ink-3">stevjo-core-01#</span> {{ typed }}<span class="hop-cursor"></span>
     </p>
@@ -91,22 +128,25 @@ defineExpose({ run });
   position: fixed;
   inset: 0 0 48px; /* both docks are 3rem tall */
   z-index: 40;
-  display: grid;
-  grid-auto-rows: 1fr;
+  overflow: hidden;
 }
 
-/* 1px overlap hides sub-pixel seams between strips */
-.hop-strip {
-  margin-bottom: -1px;
+/* The phone dock sits above this layer, so reach under its edge as well */
+@media (max-width: 1023px) {
+  .hop {
+    bottom: 47px;
+  }
+}
+
+/* Framed by an inset shadow (see shapes) rather than a border, so it can flatten into a 2px line */
+.hop-window {
+  position: absolute;
   background: var(--surface-raised);
-  border-inline: 3px solid var(--accent);
-  transform: scaleX(0);
-  will-change: transform;
 }
 
 .hop-line {
   position: absolute;
-  inset: 0;
+  inset: 65px 0 0;
   display: flex;
   align-items: center;
   justify-content: center;

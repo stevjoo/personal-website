@@ -144,7 +144,7 @@ function onTap(event) {
       <span aria-hidden="true" class="node absolute left-0 top-[1.6rem] size-[9px] border border-ink-3 bg-surface"></span>
 
       <details class="role" :name="hasJs ? undefined : group" :open="idx === 0">
-        <summary @click="onTap" class="sticky top-16 z-[1] flex cursor-pointer items-start justify-between gap-4 bg-surface py-4">
+        <summary @click="onTap" class="flex cursor-pointer items-start justify-between gap-4 py-4">
           <span class="min-w-0">
             <span class="block font-mono text-[10.5px] text-ink-3 tnum">
               {{ item.period }}<span v-if="item.tag" class="text-accent"> · {{ item.tag }}</span>

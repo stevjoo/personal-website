@@ -6,6 +6,8 @@ const props = defineProps({
   path: { type: String, default: "home" },
   /** Content sits behind the header even though the window itself has not scrolled */
   solid: { type: Boolean, default: false },
+  /** A page change is running: stay opaque, so the swap behind never shows through */
+  covering: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(["navigate"]);
@@ -143,8 +145,8 @@ onBeforeUnmount(() => {
 
 <template>
   <header
-    class="fixed inset-x-0 top-0 z-50 transition-colors duration-300"
-    :class="hasScrolled || solid ? 'bg-surface/92 backdrop-blur-md border-b border-rule' : 'bg-transparent border-b border-transparent'"
+    class="fixed inset-x-0 top-0 z-50 border-b"
+    :class="covering ? 'bg-surface border-rule' : ['transition-colors duration-300', hasScrolled || solid ? 'bg-surface/92 backdrop-blur-md border-rule' : 'bg-transparent border-transparent']"
   >
     <nav
       aria-label="Brand"
