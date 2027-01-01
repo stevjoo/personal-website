@@ -857,10 +857,10 @@ html:has(.pager) {
   pointer-events: auto;
 }
 
+/* Only on html: a body that clips becomes the scroller the sticky stage clings to, which leaves
+   the stage off screen whenever the page reloads anywhere but at the top */
 html.intro-pending,
-html.intro-pending body,
-html.intro-exiting,
-html.intro-exiting body {
+html.intro-exiting {
   overflow: hidden !important;
   overscroll-behavior: none;
   touch-action: none;

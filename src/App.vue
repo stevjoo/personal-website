@@ -24,10 +24,10 @@ const CHAPTERS = [
   { id: "orgs",     label: "Orgs",       num: "03", start: 3.0, end: 4.0, rest: 3.5 },
   { id: "projects", label: "Projects",   num: "04", start: 4.0, end: 8.2, rest: 4.45 },
   { id: "skills",   label: "Toolkit",    num: "05", start: 8.2, end: 9.2, rest: 8.7 },
-  { id: "contact",  label: "Contact",    num: "06", start: 9.2, end: 10.2, rest: 10.2 },
+  { id: "contact",  label: "Contact",    num: "06", start: 9.2, end: 9.5, rest: 9.5 },
 ];
 
-const TOTAL_UNITS = 10.2;
+const TOTAL_UNITS = 9.5; // the scroll ends as soon as the last chapter has settled in
 const FADE = 0.28; // Transition half-window in scroll units for crisp cinematic curtain wipes
 const PROJECT_COUNT = profile.projects.length;
 const PROJECT_START = 4.35;
@@ -42,7 +42,7 @@ const pageScrolled = ref(false);
 const targetUnit = ref(0);
 const currentUnit = ref(0);
 const mobileActiveId = ref("top");
-const mobileProgress = ref(0);
+const mobilePosition = ref(0);
 const tabBar = ref(null);
 const transition = ref(null);
 
@@ -63,12 +63,6 @@ function easeInOutCubic(t) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
-const overallProgress = computed(() =>
-  isDeckMode.value
-    ? clamp(currentUnit.value / TOTAL_UNITS)
-    : mobileProgress.value
-);
-
 const activeChapterId = computed(() => {
   if (!isDeckMode.value) return mobileActiveId.value;
   const u = currentUnit.value;
@@ -82,8 +76,44 @@ const activeChapterMeta = computed(() =>
   CHAPTERS.find((c) => c.id === activeChapterId.value) || CHAPTERS[0]
 );
 
-function chapterFill(ch) {
-  return clamp((currentUnit.value - ch.start) / (ch.end - ch.start)).toFixed(4);
+/**
+ * Progress bar: an equal stretch per chapter, one line on phones and a piece per tab on desktop.
+ * Position 2.4 is 40% into the third. A stretch is empty on landing and fills by reading on;
+ * the last one has nothing after it, so arriving there completes the bar.
+ */
+const deckPosition = computed(() => {
+  const u = currentUnit.value;
+  const i = Math.max(0, CHAPTERS.findLastIndex((c) => u >= c.start));
+  const { start, rest, end } = CHAPTERS[i];
+  const from = rest < end ? rest : start;
+  return i + clamp((u - from) / (end - from));
+});
+const livePosition = computed(() => (isDeckMode.value ? deckPosition.value : mobilePosition.value));
+const slidingPosition = ref(null);
+const barPosition = computed(() => slidingPosition.value ?? livePosition.value);
+const chapterFill = (i) => clamp(barPosition.value - i).toFixed(4);
+const barStyle = computed(() => ({ transform: `scaleX(${(barPosition.value / CHAPTERS.length).toFixed(4)})` }));
+
+/** After a jump the bar slides to its new place, passing everything in between. */
+const SLIDE_MS = 520;
+let slide = null;
+
+function slideBar(from) {
+  const to = livePosition.value;
+  if (slide?.to === to) return; // already on its way there
+  cancelAnimationFrame(slide?.frame);
+  const start = performance.now();
+  const step = (now) => {
+    const t = clamp((now - start) / SLIDE_MS);
+    if (t === 1) {
+      slide = slidingPosition.value = null;
+      return;
+    }
+    slidingPosition.value = from + (livePosition.value - from) * easeInOutCubic(t);
+    slide.frame = requestAnimationFrame(step);
+  };
+  slidingPosition.value = from;
+  slide = { to, frame: requestAnimationFrame(step) };
 }
 
 const projectChapterProgress = computed(() => {
@@ -173,16 +203,12 @@ function onScroll() {
     targetUnit.value = ratio * TOTAL_UNITS;
     if (!rafId) rafId = requestAnimationFrame(tick);
   } else {
-    mobileProgress.value = ratio;
-    const probe = window.scrollY + window.innerHeight * 0.35;
-    let current = "top";
-    for (const ch of CHAPTERS) {
-      const el = document.getElementById(ch.id);
-      if (el && el.offsetTop <= probe) {
-        current = ch.id;
-      }
-    }
-    mobileActiveId.value = current;
+    const lead = window.innerHeight * 0.35;
+    const starts = CHAPTERS.map((ch, i) => (i ? (document.getElementById(ch.id)?.offsetTop ?? Infinity) - lead : 0));
+    const i = Math.max(0, starts.findLastIndex((top) => top <= window.scrollY));
+    const end = Math.min(starts[i + 1] ?? maxScroll, maxScroll);
+    mobileActiveId.value = CHAPTERS[i].id;
+    mobilePosition.value = i + clamp((window.scrollY - starts[i]) / Math.max(1, end - starts[i]));
   }
 }
 
@@ -222,11 +248,25 @@ const pathOf = (ch) => ch.label.toLowerCase();
 const pageAt = (i) => pager.value?.querySelectorAll(":scope > .page")[i];
 const activeIndex = () => CHAPTERS.findIndex((c) => c.id === mobileActiveId.value);
 
+/** How far page i has been read, 0 to 1. A last page that fits the screen is read on arrival. */
+function readingOf(i) {
+  const page = pageAt(i);
+  const distance = page.scrollHeight - page.clientHeight - 1;
+  if (distance > 1) return clamp(page.scrollTop / distance);
+  return i === CHAPTERS.length - 1 ? 1 : 0;
+}
+
 function onPagerScroll() {
   const el = pager.value;
   if (!isPager.value || !el) return;
-  mobileProgress.value = clamp(el.scrollLeft / Math.max(1, el.scrollWidth - el.clientWidth));
-  const i = Math.round(el.scrollLeft / el.clientWidth);
+  const x = clamp(el.scrollLeft / el.clientWidth, 0, CHAPTERS.length - 1);
+  const i = Math.round(x);
+  // Between two pages the bar travels from where the one was read to where the other was
+  const left = Math.floor(x);
+  const right = Math.ceil(x);
+  const from = left + readingOf(left);
+  const to = right + readingOf(right);
+  mobilePosition.value = from + (to - from) * (x - left);
   mobileActiveId.value = CHAPTERS[i].id;
   pageScrolled.value = i > 0 || pageAt(i).scrollTop > 18;
 }
@@ -275,7 +315,11 @@ function handleNavigate(id) {
   }
   if (mediaMotion?.matches || !transition.value) return jumpTo(ch);
 
-  transition.value.run(`show ${pathOf(ch)}`, () => jumpTo(ch));
+  transition.value.run(`show ${pathOf(ch)}`, () => {
+    const from = barPosition.value;
+    jumpTo(ch);
+    slideBar(from);
+  });
 }
 
 watch(activeChapterId, (id) => {
@@ -322,6 +366,46 @@ function handleSelectProject(idx) {
   scrollToUnit(u);
 }
 
+/**
+ * A reload should land where the visitor was. The browser cannot do that here: it restores the
+ * deck's scroll while the page is still the much shorter plain document, and the pager's not at all.
+ */
+const PLACE_KEY = "last-place";
+
+function savePlace() {
+  const place = { id: activeChapterId.value };
+  if (isDeckMode.value) place.unit = targetUnit.value;
+  if (isPager.value) place.top = pageAt(activeIndex()).scrollTop;
+  try {
+    sessionStorage.setItem(PLACE_KEY, JSON.stringify(place));
+  } catch {}
+}
+
+/** Returns whether it moved the page. The plain document is left to the browser. */
+function restorePlace() {
+  if (!isDeckMode.value && !isPager.value) return false;
+  history.scrollRestoration = "manual";
+  const [visit] = performance.getEntriesByType("navigation");
+  if (!visit || visit.type === "navigate") return false;
+
+  let place;
+  try {
+    place = JSON.parse(sessionStorage.getItem(PLACE_KEY));
+  } catch {}
+  const ch = CHAPTERS.find((c) => c.id === place?.id);
+  if (!ch) return false;
+
+  jumpTo(ch);
+  if (isDeckMode.value && place.unit !== undefined) {
+    window.scrollTo({ top: (place.unit / TOTAL_UNITS) * getMaxScroll(), behavior: "instant" });
+  }
+  if (isPager.value && place.top) {
+    pageAt(activeIndex()).scrollTop = place.top;
+    onPagerScroll();
+  }
+  return true;
+}
+
 let stopInteractions;
 
 onMounted(() => {
@@ -336,7 +420,7 @@ onMounted(() => {
   nextTick(() => {
     requestAnimationFrame(() => {
       const linked = CHAPTERS.find((c) => `#${c.id}` === window.location.hash);
-      if (linked) jumpTo(linked);
+      if (!restorePlace() && linked) jumpTo(linked);
       onScroll();
       currentUnit.value = targetUnit.value;
       setupMobileReveals();
@@ -348,17 +432,23 @@ onMounted(() => {
   mediaMotion.addEventListener("change", onModeChange);
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onScroll, { passive: true });
+  window.addEventListener("pagehide", savePlace);
+  // Phones may drop a background tab without a pagehide
+  document.addEventListener("visibilitychange", savePlace);
 });
 
 onBeforeUnmount(() => {
   stopInteractions?.();
   pullNext.stop();
   if (rafId) cancelAnimationFrame(rafId);
+  cancelAnimationFrame(slide?.frame);
   mobileObserver?.disconnect();
   mediaDesktop?.removeEventListener("change", onModeChange);
   mediaMotion?.removeEventListener("change", onModeChange);
   window.removeEventListener("scroll", onScroll);
   window.removeEventListener("resize", onScroll);
+  window.removeEventListener("pagehide", savePlace);
+  document.removeEventListener("visibilitychange", savePlace);
 });
 </script>
 
@@ -452,7 +542,7 @@ onBeforeUnmount(() => {
             <!-- Navigation and progress are one element: each chapter owns a segment that fills as you scroll -->
             <nav aria-label="Chapters" class="mx-auto grid w-full max-w-[1440px] grid-cols-7 gap-1.5 px-5 sm:px-8 lg:px-12">
               <a
-                v-for="ch in CHAPTERS"
+                v-for="(ch, i) in CHAPTERS"
                 :key="ch.id"
                 :href="`#${ch.id}`"
                 @click.prevent="handleNavigate(ch.id)"
@@ -462,7 +552,7 @@ onBeforeUnmount(() => {
                 <span aria-hidden="true" class="block h-[2px] w-full bg-rule transition-colors group-hover:bg-ink-3">
                   <span
                     class="block h-full origin-left bg-accent"
-                    :style="{ transform: `scaleX(${chapterFill(ch)})` }"
+                    :style="{ transform: `scaleX(${chapterFill(i)})` }"
                   ></span>
                 </span>
                 <span
@@ -529,7 +619,7 @@ onBeforeUnmount(() => {
         class="fixed inset-x-0 bottom-0 z-50 h-12 bg-surface"
       >
         <div aria-hidden="true" class="absolute inset-x-0 top-0 h-[2px] bg-rule">
-          <div class="h-full origin-left bg-accent" :style="{ transform: `scaleX(${overallProgress})` }"></div>
+          <div class="h-full origin-left bg-accent" :style="barStyle"></div>
         </div>
         <nav
           ref="tabBar"
